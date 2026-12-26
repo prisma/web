@@ -338,6 +338,76 @@ await prisma.user.delete({ where: { id } });
 | `.where({ role })` when `role` may be `undefined` | `.with((q) => role !== undefined && q.where({ role }))` | a filter value may not be `undefined`; see [Optional filters](/orm/fundamentals/optional-filters#mongodb) |
 | `role: 'Author'` | `role: 'author'` | enums read and write their storage value, not the key name |
 
+#### Queries that give a different result [#different-results]
+
+Some rewritten calls compile and then behave differently from Prisma ORM 6. The first three give no error where the behavior changes, so look for them in your code before you move a call. The others fail when they run.
+
+**`limit` and `offset` without `orderBy`.** When a query had `take` or `skip` and no `orderBy`, Prisma ORM 6 sorted the documents by `_id`. Prisma ORM 8 adds no sort, so one page can repeat or miss documents of another. Sort by `id` yourself:
+
+```typescript tab="After"
+const page = await db.orm.users.orderBy({ id: 1 }).offset(20).limit(10).all();
+```
+
+```typescript tab="Before"
+const page = await prisma.user.findMany({ skip: 20, take: 10 });
+```
+
+Prisma ORM 6 also sorted a limited list of related records. On MongoDB, `include` loads the whole list and takes no options, so read a limited list with its own query:
+
+```typescript tab="After"
+const user = await db.orm.users.where({ id: userId }).first();
+const posts = await db.orm.posts.where({ authorId: userId }).orderBy({ id: 1 }).limit(5).all();
+```
+
+```typescript tab="Before"
+const user = await prisma.user.findUnique({
+  where: { id: userId },
+  include: { posts: { take: 5 } },
+});
+```
+
+**Updating or deleting a document that does not exist.** `update` and `delete` threw a `P2025` error. `updateFirst` and `deleteFirst` return `null` instead, so a request to change a missing record looks like a success unless you check the result:
+
+```typescript
+const post = await db.orm.posts.where({ id }).updateFirst({ title });
+if (post === null) {
+  throw new Error('Post not found');
+}
+```
+
+**Checks for `P2002`, `P2025` and other error codes.** Prisma ORM 8 has no `P2002`, `P2025` or similar codes, so a check such as `error.code === 'P2002'` compiles but is never true. When a value breaks a unique index, the error has the MongoDB server's own code, the number `11000`:
+
+```typescript
+try {
+  await db.orm.users.create({ email, role: 'reader' });
+} catch (error) {
+  if (error instanceof Error && 'code' in error && error.code === 11000) {
+    // the email is taken
+  } else {
+    throw error;
+  }
+}
+```
+
+**A negative `take`, and `take: 0`.** `limit()` takes a positive whole number, and anything else fails with `ORM.ARGUMENT_INVALID`. A negative `take` read from the end of the list, so reverse the sort, take the documents, and put them back in order. `take: 0` returned an empty list, so where your limit can be `0`, skip the query.
+
+```typescript tab="After"
+const lastTen = await db.orm.users.orderBy({ id: -1 }).limit(10).all();
+lastTen.reverse();
+```
+
+```typescript tab="Before"
+const lastTen = await prisma.user.findMany({ orderBy: { id: 'asc' }, take: -10 });
+```
+
+**Fractions, `NaN` and dates from a request.** Prisma ORM 6 cut a fraction for an `Int` field or for `take` to a whole number. It turned `NaN` into `null` for an optional `Int` field, so a filter found the documents without a value and an update cleared the field. It also took a date as an ISO 8601 string. Prisma ORM 8 fails on all of these, and TypeScript cannot warn you when the value is typed `any`, as a request body often is. Check numbers with `Number.isInteger(value)`, or cut them with `Math.trunc(value)`, and convert dates:
+
+```typescript
+await db.orm.posts.where({ id }).updateFirst({ createdAt: new Date(req.body.createdAt) });
+```
+
+If your app has a validator for request bodies, such as Zod, let it check and convert these values before they reach a query.
+
 ### 2b. Relations
 
 ```typescript tab="After"
@@ -501,7 +571,8 @@ For raw reads and writes scoped to a single collection (anything the typed build
 | `prisma.user.findMany(...)` | `db.orm.users.where({ ... }).all()` |
 | `prisma.user.findFirst(...)` | `db.orm.users.where({ ... }).first()` |
 | `create` / `upsert` | same names on `db.orm.<collection>` |
-| `update` / `delete` | `updateFirst` / `deleteFirst` on `db.orm.<collection>` |
+| `take` / `skip` | `.orderBy({ id: 1 })` with `.limit(n)` / `.offset(n)`, because Prisma ORM 8 adds no sort (see [2a](#different-results)) |
+| `update` / `delete` | `updateFirst` / `deleteFirst` on `db.orm.<collection>`, which return `null` when nothing matches (see [2a](#different-results)) |
 | `updateMany` / `deleteMany` | `updateAll` / `deleteAll` |
 | `aggregate` / `groupBy` | `db.query.from(...).group(...).build()` → `(await db.runtime()).query(plan)` |
 | `findRaw` / `aggregateRaw` | `db.raw.collection(...).aggregate(...).build()` → `(await db.runtime()).query(plan)`, or `db.query.rawCommand(...)` |

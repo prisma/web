@@ -393,6 +393,23 @@ Six differences catch most rewrites:
 - **Enums come from the client.** An `enum` in a Prisma ORM 6 or 7 schema is a PostgreSQL enum type, so its values are in `db.nativeEnums.public.<Enum>.values`. Fields of that type still read and write the same strings.
 - **`@db.Date`, `@db.Time` and `@db.Timetz` fields read as strings.** Prisma 8 reads them as ISO 8601 strings, such as `"2026-09-14"`, `"10:00:00.5"` and `"10:00:00+02:00"`, where Prisma ORM 6 and 7 gave you `Date` objects. A plain `DateTime` field, and one with `@db.Timestamp` or `@db.Timestamptz`, is still a `Date`. Code that calls a `Date` method on a date-only or time-only field, such as `event.day.toISOString()` in a template, fails at runtime. [Use a Prisma ORM 7 schema](/cli/configuration#use-a-prisma-orm-7-schema) has the details.
 
+Some rewritten queries compile and then behave differently, so `tsc` cannot find them for you. Look for these while you rewrite:
+
+- **`limit` and `offset` need an `orderBy`.** Prisma ORM 6 and 7 sorted by primary key when a query had `take` or `skip` and no `orderBy`. Prisma 8 adds no sort, so pages can repeat or miss rows. Add `.orderBy((p) => p.id.asc())`, also inside an `include` callback that has a `limit`.
+- **`updateFirst` and `deleteFirst` return `null` when no row matches.** `update` and `delete` threw `P2025`, which also rolled back a transaction around them. Check for `null`, and throw an error where the old one stopped the request or the transaction:
+
+  ```typescript title="src/server.ts (excerpt)"
+  const updated = await db.orm.public.Post.where({ id }).updateFirst({ title });
+  if (updated === null) {
+    throw new Error("Post not found");
+  }
+  ```
+
+- **Checks for `P2002` and `P2025` never match.** Prisma 8 has no such codes. For a unique constraint violation, check that `error.sqlState` is `"23505"`.
+- **Values from a request need a check before the query.** Prisma ORM 6 and 7 cut a fraction for an `Int` field to a whole number, and treated `NaN` as `null` for an optional one. They also took an ISO 8601 string for a `DateTime` field and a number for a `Decimal` field. Prisma 8 fails on all of these. TypeScript cannot warn you when the value is typed `any`, as `req.body` is in Express. Check whole numbers with `Number.isInteger(value)`, and convert dates with `new Date(value)` and decimals with `new BigNumber(value)`, or let the validator your app already uses do this.
+
+[Queries that give a different result](/orm/coming-from-prisma-orm-7#different-results) has the full list with code for each, including negative `take`, `Prisma.JsonNull`, transaction time limits and sums of `BigInt` fields.
+
 The [ORM client reference](/orm/reference/orm-client) has every method, and [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7#queries) maps the rest of the Prisma ORM 6 and 7 query API, including what has no Prisma 8 form yet, such as `increment` in an update.
 
 ### 5.3. Run the app locally
@@ -402,7 +419,7 @@ npm run build
 npm start
 ```
 
-Load the same pages as before you started, and try each write. **Expected result:** the pages show the same data as on Prisma ORM 6 or 7, and `npx tsc --noEmit` passes with no file importing `@prisma/client` or the generated client.
+Load the same pages as before you started, and try each write. Also open a list that has pages and go through them, and send an update or delete for a record that does not exist. **Expected result:** the pages show the same data as on Prisma ORM 6 or 7, no row is repeated or missing between pages, the request for the missing record gets the same response as before, and `npx tsc --noEmit` passes with no file importing `@prisma/client` or the generated client.
 
 Then search the code `tsc` does not check, such as views, for the two Prisma ORM 6 and 7 habits that fail only at runtime:
 
