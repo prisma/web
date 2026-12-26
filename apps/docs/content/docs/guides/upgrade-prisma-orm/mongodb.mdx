@@ -400,11 +400,18 @@ lastTen.reverse();
 const lastTen = await prisma.user.findMany({ orderBy: { id: 'asc' }, take: -10 });
 ```
 
-**Fractions, `NaN` and dates from a request.** Prisma ORM 6 cut a fraction for an `Int` field or for `take` to a whole number. It turned `NaN` into `null` for an optional `Int` field, so a filter found the documents without a value and an update cleared the field. It also took a date as an ISO 8601 string. Prisma ORM 8 fails on all of these, and TypeScript cannot warn you when the value is typed `any`, as a request body often is. Check numbers with `Number.isInteger(value)`, or cut them with `Math.trunc(value)`, and convert dates:
+**Fractions and `NaN`.** Prisma ORM 6 cut a fraction for an `Int` field or for `take` to a whole number. It turned `NaN` into `null` for an optional `Int` field, so a filter found the documents without a value and an update cleared the field. Prisma ORM 8 fails on both, and TypeScript cannot warn you, because a fraction and `NaN` are of type `number` too. Check numbers with `Number.isInteger(value)` before the query, or cut them with `Math.trunc(value)`.
+
+**Dates from a request.** Prisma ORM 6 took an ISO 8601 string for a `DateTime` field. Prisma ORM 8 takes a `Date` and fails on a string, and TypeScript cannot warn you when the value is typed `any`, as a request body often is. Convert the value, but only when there is one, because `new Date(null)` is 1 January 1970, and a request that clears the field would store that date. For a model with an optional `publishedAt DateTime?` field:
 
 ```typescript
-await db.orm.posts.where({ id }).updateFirst({ createdAt: new Date(req.body.createdAt) });
+const { publishedAt } = req.body;
+await db.orm.posts.where({ id }).updateFirst({
+  publishedAt: publishedAt == null ? publishedAt : new Date(publishedAt),
+});
 ```
+
+With `null`, this clears the field, and when the request leaves `publishedAt` out, the field keeps its value.
 
 If your app has a validator for request bodies, such as Zod, let it check and convert these values before they reach a query.
 

@@ -280,7 +280,7 @@ A query is a chain of calls that you `await` as a whole. The last call (`.all()`
 | `where: { name: { contains: "ali" } }` | `.where((u) => u.name.like("%ali%"))`; see [Not available](#not-available-yet) for `startsWith` and case-insensitive matching |
 | `orderBy: { createdAt: "desc" }` | `.orderBy((u) => u.createdAt.desc())` |
 | `take` / `skip` | `.limit(n)` / `.offset(n)`. Add an `orderBy`: Prisma ORM 8 does not sort by primary key for you. See [`limit` and `offset` without `orderBy`](#limit-without-orderby) |
-| `cursor: { id: lastId }, skip: 1, take: 20`, with `orderBy: { id: "asc" }` | `.orderBy((u) => u.id.asc()).cursor({ id: lastId }).limit(20)`. `.cursor(...)` leaves the cursor row out, so drop `skip: 1`. If your Prisma ORM 7 query had no `skip: 1`, the rewritten query starts one row later. See [Cursor pagination](/orm/fundamentals/reading-data#cursor-pagination) |
+| `cursor: { id: lastId }, skip: 1, take: 20`, with `orderBy: { id: "asc" }` | `.orderBy((u) => u.id.asc()).cursor({ id: lastId }).limit(20)`. `.cursor(...)` leaves the cursor row out, so drop `skip: 1`. If your Prisma ORM 7 query had no `skip: 1`, the rewritten query starts one row later. See [Cursor pagination](/orm/fundamentals/reading-data#cursor-pagination). If the cursor row was deleted, you now get the next rows and not an empty page; see [A `cursor` whose row was deleted](#cursor-row) |
 | `distinct: ["country"]` | `.distinct("country")` |
 | `create({ data: { ... } })` | `.create({ ... })`, without the `data` wrapper |
 | `create({ data: { ..., posts: { create: [...] } } })` | `.create({ ..., posts: (p) => p.create([...]) })`; `connect` works the same way |
@@ -295,9 +295,9 @@ A query is a chain of calls that you `await` as a whole. The last call (`.all()`
 | `where: { status }`, where `status` may be `undefined` | `.with((q) => status !== undefined && q.where({ status }))`. An `undefined` filter value is refused, not left out. See [Optional filters](/orm/fundamentals/optional-filters) |
 | `upsert({ where, create, update })` | `.upsert({ create: { email: "a@b.c", name: "A" }, update: { name: "A" }, conflictOn: ["email"] })`. `create` is the row to insert. `conflictOn` lists the fields of a unique constraint; if a row with the same values in those fields exists, `update` is applied to it instead of inserting. Leave `conflictOn` out to use the primary key |
 | `count({ where })` | `.where(...).aggregate((agg) => ({ total: agg.count() }))`, which returns one object, `{ total: 5 }` |
-| `aggregate({ _sum, _avg })` | `.aggregate((agg) => ({ total: agg.sum("views"), average: agg.avg("views") }))` |
+| `aggregate({ _sum, _avg })` | `.aggregate((agg) => ({ total: agg.sum("views"), average: agg.avg("views") }))`. For a `BigInt` field, `sum` returns a `number`; see [The sum of a `BigInt` field](#bigint-sum) |
 | `groupBy({ by, _count })` | `.groupBy("userId").aggregate((agg) => ({ count: agg.count() }))` |
-| `$transaction(async (tx) => ...)` | `db.transaction(async (tx) => ...)`; inside, query through `tx.orm` instead of `db.orm` |
+| `$transaction(async (tx) => ...)` | `db.transaction(async (tx) => ...)`; inside, query through `tx.orm` instead of `db.orm`. The 5-second time limit is gone; see [Transactions that run for a long time](#transaction-timeout) |
 | `$queryRaw` | see the raw SQL example below |
 | `$queryRaw` with `SELECT ... FOR UPDATE` to lock rows | `.forUpdate()` on an [ORM collection](/orm/reference/orm-client#row-locking) or a [SQL query builder](/orm/reference/sql-query-builder#row-locking) `SELECT`, inside `db.transaction(...)`. `forNoKeyUpdate()`, `forShare()`, and `forKeyShare()` take the other locks |
 | `$executeRaw` | see the raw SQL example below |
@@ -550,16 +550,26 @@ To cut the fraction off as before, use `Math.trunc(value)`.
 
 ### Dates and decimals from a request [#dates-and-decimals]
 
-Prisma ORM 7 accepted an ISO 8601 string for a `DateTime` field, and a number or a string for a `Decimal` field. In Prisma ORM 8, a `DateTime` field takes a `Date` and a `Decimal` field takes a `BigNumber`. Any other value fails with `RUNTIME.ENCODE_FAILED`. TypeScript reports the mistake where it knows the type of the value, but a request body is often typed `any`, and then the code compiles. Convert the values first:
+Prisma ORM 7 accepted an ISO 8601 string for a `DateTime` field, and a number or a string for a `Decimal` field. In Prisma ORM 8, a `DateTime` field takes a `Date`, also with `@db.Timestamp` or `@db.Timestamptz`, and an ISO string or a number fails with `RUNTIME.ENCODE_FAILED`. A `Decimal` field takes a `BigNumber`, and a string or a number fails with the same code. Fields with `@db.Date`, `@db.Time` or `@db.Timetz` are different: they take a string, such as `"2026-09-14"` for a date, so do not convert those to a `Date`.
+
+TypeScript reports the mistake where it knows the type of the value, but a request body is often typed `any`, and then the code compiles. Convert the value first, but only when there is one, because `new Date(null)` is 1 January 1970, and a request that clears the field would store that date:
+
+```ts title="Prisma ORM 8"
+const { publishedAt } = req.body;
+await db.orm.public.Post.where({ id }).updateFirst({
+  publishedAt: publishedAt == null ? publishedAt : new Date(publishedAt),
+});
+```
+
+With `null`, this clears the field, and when the request leaves `publishedAt` out, the field keeps its value. Convert a decimal the same way, with `BigNumber` from `@prisma/orm-postgres/runtime`. `new BigNumber(null)` throws an error, so an optional field needs the same condition:
 
 ```ts title="Prisma ORM 8"
 import { BigNumber } from "@prisma/orm-postgres/runtime";
 
-await db.orm.public.Post
-  .where({ id })
-  .updateFirst({ publishedAt: new Date(req.body.publishedAt) });
-
-await db.orm.public.Product.create({ price: new BigNumber(req.body.price) });
+const { price } = req.body;
+await db.orm.public.Product.where({ id }).updateFirst({
+  price: price == null ? price : new BigNumber(price),
+});
 ```
 
 If your application has a validator for request bodies, such as Zod, let it check and convert these values before they reach a query. The same check catches fractions and `NaN`.
@@ -618,7 +628,7 @@ Also not available today:
   ```
 - The transaction option `maxWait`. `isolationLevel`, `timeout` and nested transactions, `tx.transaction(...)`, are available; see [Transactions](/orm/fundamentals/transactions#options-and-isolation-level).
 - `omit`, `relationLoadStrategy`, `Prisma.skip`, and the automatic batching of `findUnique` calls. For what replaces `Prisma.skip`, see [Optional filters](/orm/fundamentals/optional-filters).
-- The `P2002` / `P2025` style error codes. Errors carry a `code` such as `RUNTIME.NO_ROWS` instead, and a database error such as a unique-constraint violation carries the standard SQL state code in `error.sqlState` (`23505` for a unique violation, on every database), so catch it with `if (error instanceof Error && "sqlState" in error && error.sqlState === "23505")`. See the [error reference](/orm/reference/error-reference).
+- The `P2002` / `P2025` style error codes. Errors have other codes, so change each place that checks for one. See [Checks for `P2002`, `P2025` and other error codes](#error-codes).
 - `Prisma.sql`, `Prisma.join`, `Prisma.raw`, `Prisma.empty`, and TypedSQL. Use `db.raw.sql` (example above); [Raw queries](/orm/reference/raw-queries) covers building a query from pieces.
 - Soft delete, validation rules in the schema, lifecycle hooks on models, and read replicas. For soft delete, add a nullable `deletedAt` field and filter on it, with one [query fragment](/orm/reference/orm-client#query-fragments) that every model with the field can use. Validate in your application code. Use middleware for hooks. For read replicas, create one client per database.
 
