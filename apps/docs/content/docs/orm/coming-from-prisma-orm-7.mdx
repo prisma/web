@@ -517,7 +517,7 @@ const oldTimetz = (time: string) => oldTime(time.replace(/(Z|[+-][\d:]+)$/, ""))
 
 ### The first row of a page with a `cursor` [#cursor-row]
 
-A Prisma ORM 7 page started with the cursor's own row, unless the query had `skip: 1`. `.cursor(...)` leaves that row out. If your query had no `skip: 1` and needs the row, filter from its value and leave out `.cursor(...)`:
+A Prisma ORM 7 page started with the cursor's own row, unless the query had `skip: 1`. `.cursor(...)` leaves that row out. If your query had no `skip: 1`, needs the row, and sorts only by the cursor's field, filter from its value and leave out `.cursor(...)`:
 
 ```ts title="Prisma ORM 7"
 const page = await prisma.user.findMany({ orderBy: { id: "asc" }, cursor: { id }, take: 20 });
@@ -532,6 +532,8 @@ const page = await db.orm.public.User
 ```
 
 When the sort is descending, use `lte` in place of `gte`.
+
+With any other sort, such as `createdAt` with a cursor on `id`, this filter can start at the wrong row and miss others. Read the cursor's row first, get the rows after it with `.cursor(...)` and a `.limit(...)` that is one lower, and put the row in front of them. `.cursor(...)` needs the row's value for every field you sort by, as [Cursor pagination](/orm/fundamentals/reading-data#cursor-pagination) shows.
 
 A cursor whose row was deleted also behaves differently. When the row that `cursor` named no longer existed, Prisma ORM 7 returned an empty page. In Prisma ORM 8 the page starts after the cursor's values, whether or not a row has them, so a reader whose last row was deleted still gets the next page. Most applications need no change. If you want the empty page, look the row up first:
 
