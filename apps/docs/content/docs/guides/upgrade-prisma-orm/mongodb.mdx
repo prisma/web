@@ -366,7 +366,7 @@ const user = await prisma.user.findUnique({
 });
 ```
 
-**Updating or deleting a document that does not exist.** `update` and `delete` threw a `P2025` error. `updateFirst` and `deleteFirst` return `null` instead, so a request to change a missing record looks like a success unless you check the result:
+**Updating or deleting a document that does not exist.** `update` and `delete` threw a `P2025` error. `updateFirst` and `deleteFirst` return `null` instead, so a request to change a missing record looks like a success unless you check the result. A transaction you write with the driver needs a check of its own; see [2d](#2d-transactions).
 
 ```typescript
 const post = await db.orm.posts.where({ id }).updateFirst({ title });
@@ -375,7 +375,7 @@ if (post === null) {
 }
 ```
 
-**Checks for `P2002`, `P2025` and other error codes.** Prisma ORM 8 has no `P2002`, `P2025` or similar codes, so a check such as `error.code === 'P2002'` compiles but is never true. When a value breaks a unique index, the error has the MongoDB server's own code, the number `11000`:
+**Checks for `P2002`, `P2025` and other error codes.** Errors from Prisma ORM 8 queries do not have `P2002`, `P2025` or similar codes, so a check such as `error.code === 'P2002'` compiles but is never true for them. When a value breaks a unique index, the error has the MongoDB server's own code, the number `11000`:
 
 ```typescript
 try {
@@ -388,6 +388,10 @@ try {
   }
 }
 ```
+
+`firstOrThrow()`, which replaces `findUniqueOrThrow` and `findFirstOrThrow`, throws an error whose `code` is `RUNTIME.NO_ROWS`, where they threw `P2025`. An id that is not a valid ObjectId fails with `RUNTIME.ENCODE_FAILED`, where it was `P2023`.
+
+Calls you have not moved yet still throw the Prisma ORM 6 codes. If both kinds of calls share an error handler, keep the old check beside the new one until the last call has moved.
 
 **A negative `take`, and `take: 0`.** `limit()` takes a positive whole number, and anything else fails with `ORM.ARGUMENT_INVALID`. A negative `take` read from the end of the list, so reverse the sort, take the documents, and put them back in order. `take: 0` returned an empty list, so where your limit can be `0`, skip the query.
 
@@ -501,9 +505,13 @@ try {
     await mdb
       .collection('users')
       .insertOne({ email: 'a@e.com', role: 'author' }, { session });
-    await mdb
+    const updated = await mdb
       .collection('posts')
       .updateOne({ _id: postId }, { $set: { authorId } }, { session });
+    // A missing document is not an error for the driver.
+    if (updated.matchedCount === 0) {
+      throw new Error('Post not found');
+    }
   });
 } finally {
   await session.endSession();
@@ -515,6 +523,8 @@ await prisma.$transaction(async (tx) => {
   // ...writes...
 });
 ```
+
+In Prisma ORM 6, `update` and `delete` threw an error when no document matched, which rolled back the whole transaction. The driver's `updateOne` and `deleteOne` report the number of documents in `matchedCount` and `deletedCount` and do not throw, so without the check above, the insert would be committed. An error you throw inside the callback rolls it back.
 
 ### 2e. Raw operations
 
@@ -578,7 +588,7 @@ For raw reads and writes scoped to a single collection (anything the typed build
 | `prisma.user.findMany(...)` | `db.orm.users.where({ ... }).all()` |
 | `prisma.user.findFirst(...)` | `db.orm.users.where({ ... }).first()` |
 | `create` / `upsert` | same names on `db.orm.<collection>` |
-| `take` / `skip` | `.orderBy({ id: 1 })` with `.limit(n)` / `.offset(n)`, because Prisma ORM 8 adds no sort (see [2a](#different-results)) |
+| `take` / `skip` | `.limit(n)` / `.offset(n)`. If the query has no `orderBy`, add `.orderBy({ id: 1 })`, because Prisma ORM 8 adds no sort (see [2a](#different-results)) |
 | `update` / `delete` | `updateFirst` / `deleteFirst` on `db.orm.<collection>`, which return `null` when nothing matches (see [2a](#different-results)) |
 | `updateMany` / `deleteMany` | `updateAll` / `deleteAll` |
 | `aggregate` / `groupBy` | `db.query.from(...).group(...).build()` → `(await db.runtime()).query(plan)` |
@@ -596,6 +606,7 @@ Work through this list before production traffic runs on Prisma ORM 8 only:
 - **Signed databases.** `npx prisma db verify` passes against every database you deploy to, so each one matches the contract.
 - **Addressing.** Every call site uses storage names like `db.orm.users`, not model names.
 - **Transactions.** Every Prisma ORM 6 `$transaction` now has a driver-session equivalent.
+- **Queries that give a different result.** Every `limit` or `offset` has an `orderBy`, the result of every `updateFirst` and `deleteFirst` is checked for `null`, and no check for a Prisma ORM 6 code such as `P2002` is left once the last call has moved. See [2a](#different-results).
 - **Raw calls.** Every `$runCommandRaw`, `findRaw`, and `aggregateRaw` has a pipeline-builder or `mongodb`-driver replacement.
 - **Read-only trial run.** Run the Prisma ORM 8 version of your reads alongside the Prisma ORM 6 ones for a while and compare the results, while Prisma ORM 6 still handles the writes.
 

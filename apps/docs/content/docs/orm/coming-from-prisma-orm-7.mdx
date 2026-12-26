@@ -1,9 +1,9 @@
 ---
 title: Coming from Prisma ORM 7
-description: 'What each Prisma ORM 7 schema attribute, command, and query is called in Prisma ORM 8, and what is not available.'
+description: 'What each Prisma ORM 7 schema attribute, command, and query is called in Prisma ORM 8, which queries give a different result, and what is not available.'
 url: /orm/coming-from-prisma-orm-7
 metaTitle: Coming from Prisma ORM 7
-metaDescription: 'A lookup table from Prisma ORM 7 to Prisma ORM 8: schema attributes, CLI commands, client methods, and the Prisma ORM 7 features that have no Prisma ORM 8 equivalent.'
+metaDescription: 'A lookup table from Prisma ORM 7 to Prisma ORM 8: schema attributes, CLI commands, client methods, the queries that give a different result, and the Prisma ORM 7 features that have no Prisma ORM 8 equivalent.'
 ---
 
 If you know Prisma ORM 7, this page tells you what each thing you already use is called in Prisma ORM 8. Two renamed things to know before the tables: the schema file is now called the contract (the same file, renamed), and generating the client types is now called `emit`. This page is a lookup table, not a tutorial: one table each for the schema, the command-line tool, and the query API, then the [queries that give a different result](#different-results), and a final section on what is missing.
@@ -279,7 +279,7 @@ A query is a chain of calls that you `await` as a whole. The last call (`.all()`
 | `include: { posts: { where: ... } }` | `.include("posts")`, or `.include("posts", (posts) => posts.where({ published: true }))` to filter or sort the related records |
 | `where: { name: { contains: "ali" } }` | `.where((u) => u.name.like("%ali%"))`; see [Not available](#not-available-yet) for `startsWith` and case-insensitive matching |
 | `orderBy: { createdAt: "desc" }` | `.orderBy((u) => u.createdAt.desc())` |
-| `take` / `skip` | `.limit(n)` / `.offset(n)`. Add an `orderBy`: Prisma ORM 8 does not sort by primary key for you. See [`limit` and `offset` without `orderBy`](#limit-without-orderby) |
+| `take` / `skip` | `.limit(n)` / `.offset(n)`. If the query has no `orderBy`, add one: Prisma ORM 8 does not sort by primary key for you. See [`limit` and `offset` without `orderBy`](#limit-without-orderby) |
 | `cursor: { id: lastId }, skip: 1, take: 20`, with `orderBy: { id: "asc" }` | `.orderBy((u) => u.id.asc()).cursor({ id: lastId }).limit(20)`. `.cursor(...)` leaves the cursor row out, so drop `skip: 1`. If your Prisma ORM 7 query had no `skip: 1`, the rewritten query starts one row later. See [Cursor pagination](/orm/fundamentals/reading-data#cursor-pagination). If the cursor row was deleted, you now get the next rows and not an empty page; see [A `cursor` whose row was deleted](#cursor-row) |
 | `distinct: ["country"]` | `.distinct("country")` |
 | `create({ data: { ... } })` | `.create({ ... })`, without the `data` wrapper |
@@ -447,7 +447,18 @@ await db.transaction(async (tx) => {
 
 ### Checks for `P2002`, `P2025` and other error codes [#error-codes]
 
-Prisma ORM 8 has no `P2002`, `P2025` or similar codes, so a check such as `error.code === "P2002"` compiles but is never true. A handler that answered "this email is taken" then treats the error as an unknown one. For a unique constraint violation, check `sqlState` for `23505`, the code PostgreSQL gives it:
+Errors from Prisma ORM 8 queries do not have `P2002`, `P2025` or similar codes, so a check such as `error.code === "P2002"` compiles but is never true for them. A handler that answered "this email is taken" then treats the error as an unknown one. These are the new checks for the common codes:
+
+| Prisma ORM 7 code | Where it came from | Prisma ORM 8 |
+| --- | --- | --- |
+| `P2002` | a unique constraint violation | `error.sqlState` is `"23505"` |
+| `P2003` | a foreign key violation | `error.sqlState` is `"23503"` |
+| `P2025` | `update` or `delete` of a missing row | no error, the result is `null`. See [Updating or deleting a row that does not exist](#missing-row) |
+| `P2025` | `findUniqueOrThrow` or `findFirstOrThrow` | `error.code` is `"RUNTIME.NO_ROWS"`, from `firstOrThrow()` |
+| `P2025` | `connect` to a missing row | `error.code` is `"ORM.RELATION_ROW_MISSING"` |
+| `P2034` | a write conflict or a deadlock | see [Write conflicts](/orm/fundamentals/transactions#write-conflicts), which has the code for a retry |
+
+The numbers in `sqlState` are PostgreSQL's own error codes. For example, to catch a unique constraint violation:
 
 ```ts title="Prisma ORM 8"
 try {
@@ -461,13 +472,15 @@ try {
 }
 ```
 
-Where you caught `P2025` from `update` or `delete`, check for `null`, as [above](#missing-row). `firstOrThrow()` throws an error whose `code` is `RUNTIME.NO_ROWS`. The [error reference](/orm/reference/error-reference) lists the other codes.
+If you run both versions side by side, errors from Prisma ORM 7 queries still have the old codes. In an error handler that both use, keep the old check beside the new one until the last query has moved. The [error reference](/orm/reference/error-reference) lists the other Prisma ORM 8 codes.
 
 ### `null` in a `Json` field [#json-null]
 
 A JSON column can be empty in two ways: the column has no value, which is a database `NULL`, or it holds the JSON value `null`. Both read back as `null`, but only the first one is found by `IS NULL` in SQL and by `isNull()`.
 
-`Prisma.JsonNull` stored the JSON value, but if you replace it with `null`, Prisma ORM 8 stores a database `NULL`. That is what most applications want. If yours needs the JSON value, for example because a SQL report tells the two apart, write it as SQL:
+`Prisma.JsonNull` stored the JSON value, but if you replace it with `null`, Prisma ORM 8 writes a database `NULL`. In an optional field, that is what most applications want. A required field cannot hold a database `NULL`, so there the write fails with `sqlState` `23502`: store another value, such as `{}`, or make the field optional.
+
+If your application needs the JSON value `null`, for example because a SQL report tells the two apart, write it as SQL in an update:
 
 ```ts title="Prisma ORM 8"
 await db.orm.public.User.where({ id }).updateFirst((u, { fns }) => ({
@@ -628,7 +641,7 @@ Also not available today:
   ```
 - The transaction option `maxWait`. `isolationLevel`, `timeout` and nested transactions, `tx.transaction(...)`, are available; see [Transactions](/orm/fundamentals/transactions#options-and-isolation-level).
 - `omit`, `relationLoadStrategy`, `Prisma.skip`, and the automatic batching of `findUnique` calls. For what replaces `Prisma.skip`, see [Optional filters](/orm/fundamentals/optional-filters).
-- The `P2002` / `P2025` style error codes. Errors have other codes, so change each place that checks for one. See [Checks for `P2002`, `P2025` and other error codes](#error-codes).
+- The `P2002` / `P2025` style error codes. Errors have other codes. See [Checks for `P2002`, `P2025` and other error codes](#error-codes).
 - `Prisma.sql`, `Prisma.join`, `Prisma.raw`, `Prisma.empty`, and TypedSQL. Use `db.raw.sql` (example above); [Raw queries](/orm/reference/raw-queries) covers building a query from pieces.
 - Soft delete, validation rules in the schema, lifecycle hooks on models, and read replicas. For soft delete, add a nullable `deletedAt` field and filter on it, with one [query fragment](/orm/reference/orm-client#query-fragments) that every model with the field can use. Validate in your application code. Use middleware for hooks. For read replicas, create one client per database.
 

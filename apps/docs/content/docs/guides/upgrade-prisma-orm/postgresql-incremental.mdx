@@ -478,7 +478,7 @@ const page = await prisma.user.findMany({
 
 If a query had no `skip: 1`, its pages now start one row later. [Cursor pagination](/orm/fundamentals/reading-data#cursor-pagination) covers sorting by more than one field.
 
-Some rewritten queries compile and then behave differently. `limit` and `offset` without an `orderBy` return rows in no fixed order, `updateFirst` and `deleteFirst` return `null` for a missing row where `update` and `delete` threw `P2025`, and a check for `P2002` or another Prisma ORM 7 error code never matches. Before you rewrite a route, read [Queries that give a different result](/orm/coming-from-prisma-orm-7#different-results), which has the code that keeps the old behavior.
+Some rewritten queries compile and then behave differently. `limit` and `offset` without an `orderBy` return rows in no fixed order, `updateFirst` and `deleteFirst` return `null` for a missing row where `update` and `delete` threw `P2025`, and errors from Prisma ORM 8 queries do not have `P2002` or the other Prisma ORM 7 codes. If routes share an error handler, keep the old check beside the new one until the last route has moved, because routes still on Prisma ORM 7 throw the old codes. Before you rewrite a route, read [Queries that give a different result](/orm/coming-from-prisma-orm-7#different-results), which has the code that keeps the old behavior.
 
 ### 3.3. Exercise both code paths
 
