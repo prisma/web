@@ -452,7 +452,8 @@ Errors from Prisma ORM 8 queries do not have `P2002`, `P2025` or similar codes, 
 | Prisma ORM 7 code | Where it came from | Prisma ORM 8 |
 | --- | --- | --- |
 | `P2002` | a unique constraint violation | `error.sqlState` is `"23505"` |
-| `P2003` | a foreign key violation | `error.sqlState` is `"23503"` |
+| `P2003` | a `create` or `update` that points to a missing row | `error.sqlState` is `"23503"` |
+| `P2003` | a `delete` of a row that other rows still point to, blocked by `onDelete: Restrict` | `error.sqlState` is `"23001"` on PostgreSQL 18, and `"23503"` on older versions, so check for both |
 | `P2025` | `update` or `delete` of a missing row | no error, the result is `null`. See [Updating or deleting a row that does not exist](#missing-row) |
 | `P2025` | `findUniqueOrThrow` or `findFirstOrThrow` | `error.code` is `"RUNTIME.NO_ROWS"`, from `firstOrThrow()` |
 | `P2025` | `connect` to a missing row | `error.code` is `"ORM.RELATION_ROW_MISSING"` |
