@@ -1575,7 +1575,7 @@ const updated = await db.orm.public.Post.where({ id: postId })
 // only the join-table row is removed. The Tag row itself still exists
 ```
 
-For Prisma ORM 7 users, `updateFirst()` moves the filter into `where()` and drops the `data` wrapper:
+For Prisma ORM 7 users, `updateFirst()` moves the filter into `where()` and drops the `data` wrapper. It returns `null` when no row matches, where `update` threw `P2025`; see [Updating or deleting a row that does not exist](/orm/coming-from-prisma-orm-7#missing-row):
 
 ```diff
 - const updated = await prisma.user.update({ where: { id: bobId }, data: { displayName: 'Bob Updated' } });
@@ -1700,7 +1700,7 @@ const deleted = await db.orm.public.Tag.where({ id: created.id }).deleteFirst();
 const deleted = await db.orm.users.where({ id: userId }).deleteFirst();
 ```
 
-For Prisma ORM 7 users, `deleteFirst()` moves the filter into `where()`:
+For Prisma ORM 7 users, `deleteFirst()` moves the filter into `where()`. It returns `null` when no row matches, where `delete` threw `P2025`; see [Updating or deleting a row that does not exist](/orm/coming-from-prisma-orm-7#missing-row):
 
 ```diff
 - const deleted = await prisma.tag.delete({ where: { id } });

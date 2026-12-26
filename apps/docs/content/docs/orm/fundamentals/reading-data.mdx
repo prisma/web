@@ -50,8 +50,10 @@ For Prisma ORM 7 users, `findMany` maps onto `.all()`, and `findFirst` and `find
 + const user = await db.orm.public.User.whereUnique({ email }).first();
 
 - const page = await prisma.post.findMany({ take: 20, skip: 20 });
-+ const page = await db.orm.public.Post.limit(20).offset(20).all();
++ const page = await db.orm.public.Post.orderBy((p) => p.id.asc()).limit(20).offset(20).all();
 ```
+
+The last example adds an `orderBy`, because Prisma ORM 7 sorted by primary key when a query had `take` or `skip` and no `orderBy`, and Prisma ORM 8 does not. [Queries that give a different result](/orm/coming-from-prisma-orm-7#different-results) lists the other differences of this kind.
 
 `.first()` asks the database for one row. After `.where(...)`, as for `findFirst`, several records can match, and you get one of them in no guaranteed order; add `.orderBy(...)` to choose. After `.whereUnique(...)`, as for `findUnique`, TypeScript checks that you named a primary key or unique field, so at most one record matches, and it rejects a call that could return many rows after it, such as `.all()` or `.limit(10)`. `.whereUnique(...)` is not available on MongoDB yet, so there use `.where(...)`.
 
