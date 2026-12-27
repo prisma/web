@@ -1,0 +1,115 @@
+---
+title: ReviveDB
+description: Back up a Prisma Postgres database outside your Prisma workspace, check that each backup restores, and restore one into a new database
+url: /guides/integrations/revivedb
+metaTitle: How to back up Prisma Postgres with ReviveDB and test the restore
+metaDescription: Learn how to connect Prisma Postgres to ReviveDB, schedule backups outside your Prisma workspace, read the restore test, and restore a backup into a new database.
+---
+
+## Introduction
+
+A backup job can finish without errors and still leave a file that doesn't restore. [ReviveDB](https://revivedb.dev/postgres-backup) is a hosted backup service that restores every Postgres backup it makes and compares the result with the source. In this guide you connect it to a Prisma Postgres database, check the restore test, see how many operations a backup uses, and restore a backup into a second database.
+
+For a bad migration or a deleted row, use [point-in-time recovery](/postgres/database/point-in-time-recovery) or a [daily backup](/postgres/database/backups) first. Prisma Postgres has point-in-time recovery on every plan and daily backups on paid plans. Use a backup outside your workspace when you find data missing after your recovery window has passed, or when you want a copy that doesn't depend on one account.
+
+## Prerequisites
+
+- A [Prisma Data Platform](https://console.prisma.io) account with a Prisma Postgres database that you want to back up
+- A ReviveDB account
+
+## 1. Copy the direct connection string
+
+Open the database in the [Prisma Console](https://console.prisma.io) and click **Connect**. Copy the connection string on the **Quick connect** tab and leave **Connection pooling** off. Backups use `pg_dump`, which needs the direct host, `db.prisma.io`:
+
+```bash
+postgres://USER:PASSWORD@db.prisma.io:5432/postgres?sslmode=require
+```
+
+The Console creates a new credential each time you open this dialog. Use this one only for ReviveDB, so you can delete it later without breaking your app.
+
+:::note
+Every Prisma Postgres credential has [full access to its database](/postgres/database/connecting-to-your-database#access-and-permissions), and you can't create a read-only role.
+:::
+
+## 2. Connect the database to ReviveDB
+
+1. In ReviveDB, click **Connect** and choose **Postgres**.
+2. Paste the connection string, enter a project name, and click **Continue**. ReviveDB checks the connection and stores the string encrypted.
+3. Choose a schedule and where to store the backups. The options depend on your ReviveDB plan.
+4. Click **Finish setup** to start the first backup.
+
+## 3. Check the restore test
+
+A backup is marked **Verified** after it's restored into a separate Postgres database and matches the source. Open the menu next to the backup and choose **Verification details** to see what was compared. The test database for this guide has 250 users and 1,000 posts:
+
+![Verification details in ReviveDB: database restore, 1,250 rows in 2 tables, and table grants all match](/img/guides/revivedb/verification-details.png)
+
+## 4. See how many operations a backup uses
+
+Every SQL statement counts as an [operation](/postgres/faq#what-is-an-operation), and so do the statements of a backup. Open the database's **Dashboard** in the Prisma Console and compare **Total operations** before and after a backup. For the test database, one backup changed the number like this:
+
+```text no-copy
+                  Before  After
+Total operations  985     1,095
+```
+
+That is 110 operations for two small tables, or about 3,300 a month with a daily backup. Check your own numbers before you choose a more frequent schedule.
+
+## 5. Restore a backup into a new database
+
+Use an empty database, so your production database stays unchanged while you check the restored data.
+
+1. In the Prisma Console, create a new Prisma Postgres database and name it `restore-check`.
+2. Open it, click **Connect**, and copy the direct connection string.
+3. In ReviveDB, open the menu next to the backup and choose **Restore...**. Under **Restore to**, select **Another database**.
+4. Paste the connection string of `restore-check` and click **Restore**.
+
+## 6. Check the restored rows
+
+Open `restore-check` in the Prisma Console, go to **Studio**, and open **SQL**. Count the rows in the tables you know:
+
+```sql
+SELECT
+  (SELECT count(*) FROM "User") AS users,
+  (SELECT count(*) FROM "Post") AS posts;
+```
+
+```text no-copy
+users  posts
+250    1000
+```
+
+The counts add up to the 1,250 rows in **Verification details**. When you're done, delete `restore-check` in its **Settings** tab.
+
+## Common gotchas
+
+- **"This database already holds tables. Restore into an empty database."**: the target has tables, views, or functions of its own. Create a new database for the restore.
+- **"This is the current database."**: you pasted the connection string of the database you are backing up. Every Prisma Postgres connection string has the same host, `db.prisma.io`, so check which database is open before you copy it.
+- **Free plan out of operations**: when a Free plan database uses all of its operations, Prisma Postgres stops accepting reads and writes until the next month or until you upgrade, so backups fail too. See the [Prisma Postgres FAQ](/postgres/faq).
+
+## Use with your agent
+
+The steps in ReviveDB and the Prisma Console happen in a browser. After the restore, a coding agent can compare the two databases. Copy the prompt below and hand it over:
+
+<AgentPrompt>
+
+```text
+I restored a backup of my Prisma Postgres database into a second database, following https://www.prisma.io/docs/guides/integrations/revivedb.md.
+
+1. Ask me for the direct connection strings (db.prisma.io) of both databases. Store them as SOURCE_DATABASE_URL and RESTORED_DATABASE_URL in .env. Do not commit them.
+2. Count the rows of every table in the public schema of both databases with psql. Only read, never write.
+3. Show me the counts side by side and point out each table where they differ. Rows added after the backup are expected to be missing.
+```
+
+</AgentPrompt>
+
+Run [`npx prisma@latest init`](/cli/init) once to install the [Prisma ORM skills](/ai/tools/skills) for your coding agent. Prompts that map to this guide:
+
+- "Compare the row counts of my source database and the restored copy."
+- "Copy the rows that are missing from the User table in my source database from the restored copy, and show me the SQL before you run it."
+
+## Next steps
+
+- [Point-in-time recovery](/postgres/database/point-in-time-recovery) for the restore window on your plan.
+- [Backups](/postgres/database/backups) for the daily backups in Prisma Postgres.
+- [Expand-and-contract migrations](/guides/database/data-migration) to change a schema without losing data.
