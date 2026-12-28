@@ -21,7 +21,7 @@ A version has three parts: major, minor and patch, as in `8.3.0`.
 | Release | What it contains | What you do |
 | --- | --- | --- |
 | Major, such as 9.0 | Breaking changes, each listed in the release notes | Follow the release notes |
-| Minor, such as 8.4 | New features and fixes, and no breaking change to anything Generally Available | Update. On an Early Access database, also see [Version ranges in package.json](#version-ranges-in-packagejson) |
+| Minor, such as 8.4 | New features and fixes, and no breaking change to anything Generally Available, apart from the few cases under [What may still change](#what-may-still-change) | Update. On an Early Access database, also see [Version ranges in package.json](#version-ranges-in-packagejson) |
 
 All Prisma ORM packages are released together, and a release is named by its first two numbers: release 8.3 is every Prisma ORM package at a version that starts with `8.3`. Prisma ORM 8 publishes no patch release within a minor today: a fix ships in the next minor release. The `8.0.0-rc.N` versions of Prisma ORM and the Prisma CLI, published before release 8.0, were test builds. They get no more fixes, and their `-rc.` does not mean the Release Candidate level described under [Maturity levels](#maturity-levels). Release 8.0 is version `8.0.1`, not `8.0.0`, because an Early Access version such as `8.0.0-ea.0` would sort below those test builds. Later releases are `8.1.0`, `8.2.0` and so on. We aim to publish one major version of Prisma ORM a year, but that is an aim, not a promise.
 
@@ -35,7 +35,7 @@ Each package that follows this policy has one of four maturity levels, which say
 
 | Level | What it means | Its version looks like |
 | --- | --- | --- |
-| Generally Available (GA) | Finished and safe to build production applications on. Its full test suite passes before every release, and no later release in the same major breaks code that uses it. | `8.3.0` |
+| Generally Available (GA) | Finished and safe to build production applications on. Its full test suite passes before every release, and no later release in the same major breaks code that uses it, apart from the few cases under [What may still change](#what-may-still-change). | `8.3.0` |
 | Release Candidate | We consider it finished and expect no breaking change, but one is still possible before it becomes GA. | `8.3.0-rc.0` |
 | Preview | It works for the features it supports, and its reference documentation lists what it does not support yet. Any release may break it. | `8.3.0-preview.0` |
 | Early Access | Published so you can try it, and it may have known bugs. Any release may break it. | `8.3.0-ea.0` |
@@ -131,7 +131,7 @@ It will not cover the TypeScript interface of `@prisma/composer-cli`, which only
 
 ## What stays compatible
 
-Everything the reference documentation describes is public and covered by this policy. Anything it does not describe, we may change. Within a major version, for everything GA:
+Everything the reference documentation describes is public and covered by this policy. Anything it does not describe, we may change. Within a major version, for everything GA, and apart from what is listed under [What may still change](#what-may-still-change):
 
 - **Your code.** Code that compiles against one release compiles against every later one, and what the reference documentation says it does stays the same.
 - **Your files.** Your configuration and your Prisma ORM contract, which describes your models, keep working: what the reference documentation says one release accepts, every later release accepts.
@@ -148,6 +148,7 @@ Within a major version, a release may still:
 - fix a bug, even if your code depends on the wrong behaviour. If a release accepts input that the reference documentation does not say it accepts, that is a bug, and a later release may refuse that input. Where we can, one release warns before a later one refuses it;
 - fix a security issue, even if the fix changes described behaviour. A security notice comes with it;
 - improve what an error or warning says, the next steps it suggests, and how Prisma handles the failure, even where the error reference of [Prisma ORM](/orm/reference/error-reference) or the [Prisma CLI](/cli/error-reference) describes them. For everything GA, the structure of errors stays the same: a release may add to their codes, their fields, the payload the error reference lists for a code, and the envelope that `--json` prints, but it never removes or renames one, or changes a field's type. The exit codes of GA commands stay the same too;
+- remove the field `fix` from Prisma ORM's errors, the one exception to the rule that a release removes no field of an error. `fix` holds an error's advice as text. Before release 8.0 it had been retired in favor of `nextActions`, a list of actions, each with a label and, where there is one, a command or a URL. That release came out before the change was finished, so removing `fix` counts as a bug fix. Later 8.x releases remove it step by step. First, more and more errors have only `nextActions`, and TypeScript doesn't report code that still reads `fix`. During that time, read `nextActions`, and also `fix` where an error still has it. At the end `fix` leaves the TypeScript types of errors and of the functions that create them. Remove it from your code then, because code that reads or passes it may no longer compile. Where Prisma removes `fix` from one of its own errors, the advice is in `nextActions`, and an explanation of the cause is in the message or in `why`. The `--json` output of the commands in release 8.0 doesn't have this field, so nothing changes there;
 - change detail the reference documentation does not describe, such as the SQL text a query generates, the order of rows when you gave no order, and output meant for people to read;
 - stop supporting a version of Node.js, TypeScript or a database once its maker stops supporting it. Otherwise, a minimum version rises only in a new major.
 
@@ -218,4 +219,4 @@ A new release's `prisma` can be published some hours after its Prisma ORM packag
 
 Give an Early Access extension, such as `"@prisma/orm-extension-supabase": "~8.0.1-ea.0"`, a tilde too, because any release may break it. It does not need to be on the same release as your database package.
 
-If you publish an extension, declare the Prisma ORM packages it uses as peer dependencies: a caret, such as `^8.0.1`, on a GA package when you use only its GA functions, and a tilde otherwise. With a caret, your extension keeps working on later releases without a new version.
+If you publish an extension, declare the Prisma ORM packages it uses as peer dependencies: a caret, such as `^8.0.1`, on a GA package when you use only its GA functions, and a tilde otherwise. With a caret, your extension keeps working on later releases without a new version, apart from what is listed under [What may still change](#what-may-still-change).
