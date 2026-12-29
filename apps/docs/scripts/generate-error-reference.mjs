@@ -281,17 +281,57 @@ function escapePlaceholders(markdown) {
 }
 
 function assertMdxSafe(markdown) {
-  // The page is plain markdown compiled as MDX. Braces and JSX-like tags
-  // outside code spans/fences would change meaning or break the build, so
-  // refuse them here where the failure is attributable to the source file.
+  // The page is plain markdown compiled as MDX. Braces, JSX-like tags and
+  // HTML comments outside code spans/fences would change meaning or break the
+  // build, so refuse them here where the failure is attributable to the
+  // source file.
   const withoutCode = markdown.replace(CODE_SEGMENT, "");
-  const hostile = withoutCode.match(/[{}]|(?<!\\)<[A-Za-z/]/);
+  const hostile = withoutCode.match(/[{}]|(?<!\\)<(?:!--.*|[A-Za-z/!])/);
   if (hostile) {
     throw new Error(
       `Source contains MDX-unsafe text outside code spans (found ${JSON.stringify(hostile[0])}). ` +
         "Escape it in the canonical error-reference.md or teach this generator to handle it.",
     );
   }
+}
+
+const METADATA = /^---[^\S\n]*\n(?:[^\n]*\n)*?---[^\S\n]*\n\s*/;
+const TITLE = /^# Error reference[^\S\n]*\n\s*/;
+const MARKED_QUOTATION = /^(?: {0,3}>[^\n]*\n)*? {0,3}>[^\n]*<!-- kb -->[^\S\n]*(?:\n\s*|$)/;
+const MARKED_LISTS = /\s*\n<!-- kb:begin -->[^\S\n]*\n(?:(?!<!-- kb)[\s\S])*\n<!-- kb:end -->\s*$/;
+
+/**
+ * The text of the page, without its title and without what the product repo's
+ * documentation tool adds for readers of that repo:
+ *
+ *   ---
+ *   type: Reference              YAML metadata before the title
+ *   ---
+ *
+ *   # Error reference
+ *
+ *   > A note. <!-- kb -->        a quotation, up to the line that ends with the mark
+ *
+ *   The text of the page.
+ *
+ *   <!-- kb:begin -->            lists of related documents, at the end of the file
+ *   ...
+ *   <!-- kb:end -->
+ *
+ * Each part is optional. A mark in any other place stays in the text, and
+ * assertMdxSafe refuses it.
+ */
+function pageText(markdown) {
+  const fromTitle = markdown.replace(METADATA, "");
+  if (!TITLE.test(fromTitle)) {
+    const found = fromTitle.trimStart().split("\n", 1)[0].slice(0, 80);
+    throw new Error(
+      'Expected the source to begin with the title "# Error reference", with nothing before it ' +
+        `except YAML metadata between two "---" lines, but found ${JSON.stringify(found)}. ` +
+        "Correct the canonical error-reference.md or teach this generator to handle it.",
+    );
+  }
+  return fromTitle.replace(TITLE, "").replace(MARKED_QUOTATION, "").replace(MARKED_LISTS, "\n");
 }
 
 const SOURCE_SCOPE_SENTENCE = "This page lists every published code.";
@@ -361,11 +401,10 @@ function replaceNamespaceList(body, target) {
 }
 
 export function transform(target, markdown, ref = "main") {
-  const escaped = escapePlaceholders(markdown);
+  const escaped = escapePlaceholders(pageText(markdown));
   assertMdxSafe(escaped);
 
-  let body = escaped.replace(/^# Error reference\s*\n/, "");
-  body = target.applyNamingStandard(body);
+  let body = target.applyNamingStandard(escaped);
 
   // The source intro describes itself from the product repo's point of view
   // ("canonical source", its own CI check). Reworded for readers of the

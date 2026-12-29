@@ -119,6 +119,77 @@ function sourceWith({
   ].join("\n");
 }
 
+const metadata = "---\ntype: Reference\ntags: [errors, '{x}']\n---\n\n";
+const quotation =
+  "> **This page is binding.** It belongs to [Prisma at a glance](../overview.md). <!-- kb -->\n\n";
+const lists =
+  "\n<!-- kb:begin -->\n\n## More on this subject\n\n**Decision Record**\n\n" +
+  "- [ADR 012: Exit codes](errors/ADR%20012.md)\n\n<!-- kb:end -->\n";
+
+function withAdditions({ top = "", belowTitle = "", end = "" }) {
+  return top + sourceWith().replace("# Error reference\n\n", (title) => title + belowTitle) + end;
+}
+
+for (const target of [TARGETS.orm, TARGETS.cli]) {
+  for (const [name, additions] of Object.entries({
+    "metadata before the title": { top: metadata },
+    "a marked quotation below the title": { belowTitle: quotation },
+    "a marked quotation on several lines": { belowTitle: `> One line.\n${quotation}` },
+    "marked lists at the end": { end: lists },
+    "all of them": { top: metadata, belowTitle: quotation, end: lists },
+  })) {
+    test(`the page from ${target.sourceRepo} is the same with ${name}`, () => {
+      const source = withAdditions(additions);
+      assert.notEqual(source, sourceWith());
+      assert.deepEqual(transform(target, source), transform(target, sourceWith()));
+    });
+  }
+}
+
+test("a quotation without the mark stays on the page", () => {
+  const { mdx } = transform(TARGETS.orm, withAdditions({ belowTitle: "> Read this first.\n\n" }));
+  assert.ok(mdx.includes("\n> Read this first.\n"));
+});
+
+test("text after the mark in the same quotation stays on the page", () => {
+  const belowTitle = `${quotation.trimEnd()}\n> Read this first.\n\n`;
+  const { mdx } = transform(TARGETS.orm, withAdditions({ belowTitle }));
+  assert.ok(mdx.includes("\n> Read this first.\n"));
+  assert.ok(!mdx.includes("binding"));
+});
+
+for (const [name, top] of Object.entries({
+  "text before the title": "Draft.\n\n",
+  "a comment before the title": "<!-- draft -->\n\n",
+  "metadata without its last line": "---\ntype: Reference\n\n",
+  "metadata in another format": '+++\ntype = "Reference"\n+++\n\n',
+})) {
+  test(`${name} stops the generator`, () => {
+    assert.throws(
+      () => transform(TARGETS.orm, withAdditions({ top })),
+      /Expected the source to begin with the title/,
+    );
+  });
+}
+
+for (const title of ["# Errors", "## Error reference"]) {
+  test(`the title ${JSON.stringify(title)} stops the generator`, () => {
+    const source = sourceWith().replace("# Error reference", title);
+    assert.throws(() => transform(TARGETS.orm, source), /Expected the source to begin with/);
+  });
+}
+
+for (const [name, additions] of Object.entries({
+  "a marked quotation further down": { end: `\n${quotation}` },
+  "marked lists before other text": { end: `${lists}\nMore text.\n` },
+  "marked lists without an end": { end: lists.replace("<!-- kb:end -->\n", "") },
+  "a comment that the generator does not know": { end: "\n<!-- note -->\n" },
+})) {
+  test(`${name} stops the generator`, () => {
+    assert.throws(() => transform(TARGETS.orm, withAdditions(additions)), /MDX-unsafe text.*<!-- /);
+  });
+}
+
 test("the source's claim to list every code becomes the target's scope with a link to the other page", () => {
   const { mdx, warnings } = transform(TARGETS.orm, sourceWith());
 
