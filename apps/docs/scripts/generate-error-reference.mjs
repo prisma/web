@@ -78,12 +78,22 @@ function applyOrmNamingStandard(body) {
   );
 }
 
-// Every span this file must treat as opaque, in the forms CommonMark allows:
-// a fence opened with three or more backticks or tildes and closed by its own
-// delimiter, and an inline span delimited by any number of backticks. Both the
-// prose rewriter and the MDX check read this, so neither can reach inside code
-// and rewrite an identifier or trip over a brace that is only ever displayed.
-const CODE_SEGMENT = /^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[^\S\n]*$|(`+)[^\n]*?\2/gm;
+// Every span this file must treat as opaque, by the rules of MDX, which the
+// page is compiled as: a fence of three or more backticks or tildes, up to a
+// line with only the same or a longer fence, each with any indentation, and an
+// inline span between two equal runs of backticks, within one paragraph.
+// Whatever rewrites or checks prose reads this, so that it can't reach inside
+// code and rewrite an identifier, or trip over a brace that is only ever
+// displayed.
+const FENCED_CODE =
+  /^[^\S\n]*((`|~)\2{2,})(?!\2)(?!(?<=`)[^\n]*`)[^\n]*\n(?:[^\n]*\n)*?[^\S\n]*\1\2*[^\S\n]*$/;
+// Every line that could begin a block ends a span here, even if it doesn't in
+// MDX. Code taken for prose is checked, but prose taken for code isn't.
+const NEW_BLOCK = /\n[^\S\n]*(?:\n|[-#*+>|_=<]|\d+[.)]|`{3}|~{3})/;
+const CODE_SPAN = new RegExp(
+  `(?<!(?<!\\\\)(?:\\\\\\\\)*\\\\)(?<!\`)(\`+)(?!\`)(?:(?!${NEW_BLOCK.source})[\\s\\S])*?(?<!\`)\\3(?!\`)`,
+);
+const CODE_SEGMENT = new RegExp(`${FENCED_CODE.source}|${CODE_SPAN.source}`, "gm");
 
 /** Applies a prose-only rewrite, leaving every code segment untouched. */
 function replaceInProse(body, pattern, replacement) {
@@ -281,17 +291,86 @@ function escapePlaceholders(markdown) {
 }
 
 function assertMdxSafe(markdown) {
-  // The page is plain markdown compiled as MDX. Braces and JSX-like tags
-  // outside code spans/fences would change meaning or break the build, so
-  // refuse them here where the failure is attributable to the source file.
+  // The page is plain markdown compiled as MDX. Braces, JSX-like tags and
+  // HTML comments outside code spans/fences would change meaning or break the
+  // build, so refuse them here where the failure is attributable to the
+  // source file.
   const withoutCode = markdown.replace(CODE_SEGMENT, "");
-  const hostile = withoutCode.match(/[{}]|(?<!\\)<[A-Za-z/]/);
+  const hostile = withoutCode.match(/[{}]|(?<!\\)<(?:!--.*|[A-Za-z/!])/);
   if (hostile) {
     throw new Error(
       `Source contains MDX-unsafe text outside code spans (found ${JSON.stringify(hostile[0])}). ` +
         "Escape it in the canonical error-reference.md or teach this generator to handle it.",
     );
   }
+}
+
+const METADATA = /^---[^\S\n]*\n(?:[^\n]*\n)*?---[^\S\n]*\n(?:[^\S\n]*\n)*/;
+const TITLE = /^# Error reference[^\S\n]*\n(?:[^\S\n]*\n)*/;
+const MARKED_QUOTATION =
+  /^(?: {0,3}>[^\n]*\n)*? {0,3}>[^\n]*<!-- kb -->[^\S\n]*(?:\n(?:[^\S\n]*\n)*|$)/;
+const MARKED_LISTS = /\s*\n<!-- kb:begin -->[^\S\n]*\n(?:(?!<!-- kb)[\s\S])*\n<!-- kb:end -->\s*$/;
+
+// A footnote of the documentation tool has a label such as `POS-35120`.
+const MARK = String.raw`(?<!\\)\[\^[A-Z]{2,}-\d+\]`;
+// A note, or marks with no other text, and so a whole line to leave out, also
+// in a quotation.
+const FOOTNOTE_LINE = String.raw`^[\t >]*(?:${MARK}:[^\n]*|${MARK}(?:[^\S\n]*${MARK})*[^\S\n]*)(?:\n|(?![\s\S]))`;
+const BLANK_LINE = String.raw`^[^\S\n]*\n`;
+// Code comes first, so that a footnote inside it is never matched. Blank lines
+// after footnote lines go too if there is one before them already.
+const CODE_OR_FOOTNOTE = new RegExp(
+  `${CODE_SEGMENT.source}|(` +
+    String.raw`(?<=${BLANK_LINE}|(?<![\s\S]))(?:${FOOTNOTE_LINE})+(?:${BLANK_LINE})*` +
+    `|(?:${FOOTNOTE_LINE})+` +
+    String.raw`|(?:(?<=\S)[^\S\n]+)?${MARK})`,
+  "gm",
+);
+
+/** Leaves out the documentation tool's footnotes. Those with any other label stay. */
+function withoutFootnotes(markdown) {
+  const text = markdown.replace(CODE_OR_FOOTNOTE, (match, _fence, _fenceSign, _run, footnote) =>
+    footnote === undefined ? match : "",
+  );
+  return text === markdown ? markdown : text.replace(/\n\s*$/, "\n");
+}
+
+/**
+ * The text of the page, without its title and without what the product repo's
+ * documentation tool adds for readers of that repo:
+ *
+ *   ---
+ *   type: Reference              YAML metadata before the title
+ *   ---
+ *
+ *   # Error reference
+ *
+ *   > A note. <!-- kb -->        a quotation, up to the line that ends with the mark
+ *
+ *   The text of the page.[^POS-35120]
+ *
+ *   [^POS-35120]: A note.        footnotes with such a label, anywhere below the title
+ *
+ *   <!-- kb:begin -->            lists of related documents, at the end of the file
+ *   ...
+ *   <!-- kb:end -->
+ *
+ * Each part is optional. A comment in any other place stays in the text, and
+ * assertMdxSafe refuses it.
+ */
+function pageText(markdown) {
+  const fromTitle = markdown.replace(METADATA, "");
+  if (!TITLE.test(fromTitle)) {
+    const found = fromTitle.trimStart().split("\n", 1)[0].slice(0, 80);
+    throw new Error(
+      'Expected the source to begin with the title "# Error reference", with nothing before it ' +
+        `except YAML metadata between two "---" lines, but found ${JSON.stringify(found)}. ` +
+        "Correct the canonical error-reference.md or teach this generator to handle it.",
+    );
+  }
+  return withoutFootnotes(fromTitle.replace(TITLE, ""))
+    .replace(MARKED_QUOTATION, "")
+    .replace(MARKED_LISTS, "\n");
 }
 
 const SOURCE_SCOPE_SENTENCE = "This page lists every published code.";
@@ -361,11 +440,10 @@ function replaceNamespaceList(body, target) {
 }
 
 export function transform(target, markdown, ref = "main") {
-  const escaped = escapePlaceholders(markdown);
+  const escaped = escapePlaceholders(pageText(markdown));
   assertMdxSafe(escaped);
 
-  let body = escaped.replace(/^# Error reference\s*\n/, "");
-  body = target.applyNamingStandard(body);
+  let body = target.applyNamingStandard(escaped);
 
   // The source intro describes itself from the product repo's point of view
   // ("canonical source", its own CI check). Reworded for readers of the

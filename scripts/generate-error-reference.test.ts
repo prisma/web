@@ -119,6 +119,176 @@ function sourceWith({
   ].join("\n");
 }
 
+const metadata = "---\ntype: Reference\ntags: [errors, '{x}']\n---\n\n";
+const quotation =
+  "> **This page is binding.** It belongs to [Prisma at a glance](../overview.md). <!-- kb -->\n\n";
+const lists =
+  "\n<!-- kb:begin -->\n\n## More on this subject\n\n**Decision Record**\n\n" +
+  "- [ADR 012: Exit codes](errors/ADR%20012.md)\n\n<!-- kb:end -->\n";
+
+function withAdditions({ top = "", belowTitle = "", end = "" }) {
+  return top + sourceWith().replace("# Error reference\n\n", (title) => title + belowTitle) + end;
+}
+
+for (const target of [TARGETS.orm, TARGETS.cli]) {
+  for (const [name, additions] of Object.entries({
+    "metadata before the title": { top: metadata },
+    "a marked quotation below the title": { belowTitle: quotation },
+    "a marked quotation on several lines": { belowTitle: `> One line.\n${quotation}` },
+    "marked lists at the end": { end: lists },
+    "all of them": { top: metadata, belowTitle: quotation, end: lists },
+  })) {
+    test(`the page from ${target.sourceRepo} is the same with ${name}`, () => {
+      const source = withAdditions(additions);
+      assert.notEqual(source, sourceWith());
+      assert.deepEqual(transform(target, source), transform(target, sourceWith()));
+    });
+  }
+}
+
+test("a quotation without the mark stays on the page", () => {
+  const { mdx } = transform(TARGETS.orm, withAdditions({ belowTitle: "> Read this first.\n\n" }));
+  assert.ok(mdx.includes("\n> Read this first.\n"));
+});
+
+test("text after the mark in the same quotation stays on the page", () => {
+  const belowTitle = `${quotation.trimEnd()}\n> Read this first.\n\n`;
+  const { mdx } = transform(TARGETS.orm, withAdditions({ belowTitle }));
+  assert.ok(mdx.includes("\n> Read this first.\n"));
+  assert.ok(!mdx.includes("binding"));
+});
+
+for (const [name, top] of Object.entries({
+  "text before the title": "Draft.\n\n",
+  "a comment before the title": "<!-- draft -->\n\n",
+  "metadata without its last line": "---\ntype: Reference\n\n",
+  "metadata in another format": '+++\ntype = "Reference"\n+++\n\n',
+})) {
+  test(`${name} stops the generator`, () => {
+    assert.throws(
+      () => transform(TARGETS.orm, withAdditions({ top })),
+      /Expected the source to begin with the title/,
+    );
+  });
+}
+
+const note =
+  "[^POS-35120]: **POS-35120.** A `<id>` must have {braces}. *Applies to:* every tool. *Why:* [ADR 012](a.md)";
+
+/** `text` with its footnotes gives the same page as `plain`. */
+function assertSamePage(text: string, plain: string) {
+  for (const target of [TARGETS.orm, TARGETS.cli]) {
+    assert.equal(generate(text, target), generate(plain, target));
+  }
+}
+
+for (const [name, text, plain] of [
+  ["at the end of a sentence", `One.[^POS-35120] Two.\n\n${note}\n\nThree.`, "One. Two.\n\nThree."],
+  ["after a space", "One [^POS-35120]. `two` [^POS-1]\n\nThree.", "One. `two`\n\nThree."],
+  ["several in a row", "One.[^POS-35120][^ADR-7] Two.", "One. Two."],
+  ["in a list", "- One[^POS-35120]\n- Two", "- One\n- Two"],
+  [
+    "in a table",
+    "| A | B[^POS-1] |\n| --- | --- |\n| C[^POS-1] | D |",
+    "| A | B |\n| --- | --- |\n| C | D |",
+  ],
+  ["with several notes", `One.[^POS-1]\n\n[^POS-1]: a\n${note}\n\nTwo.`, "One.\n\nTwo."],
+  ["with the note directly below the text", `One.[^POS-1]\n${note}\n\nTwo.`, "One.\n\nTwo."],
+  ["with the note at the end", `One.[^POS-35120]\n\n${note}`, "One."],
+  [
+    "in a paragraph of marks alone",
+    "```ts\nx\n```\n\n[^POS-35120] [^POS-1]\n\nTwo.",
+    "```ts\nx\n```\n\nTwo.",
+  ],
+  ["in a line of marks alone inside a paragraph", "One\n[^POS-1]\ntwo.", "One\ntwo."],
+  [
+    "in a paragraph of marks followed by its note",
+    `One.\n\n[^POS-1]\n\n${note}\n\nTwo.`,
+    "One.\n\nTwo.",
+  ],
+  ["with the note in a quotation", `> One.[^POS-1]\n> ${note}\n> Two.`, "> One.\n> Two."],
+  ["without a note", "One.[^POS-35120]", "One."],
+  ["without a mark", `One.\n\n${note}\n\nTwo.`, "One.\n\nTwo."],
+  [
+    "in the heading of a code",
+    "One.\n\n### PSL.OTHER[^POS-1]\n\nTwo.",
+    "One.\n\n### PSL.OTHER\n\nTwo.",
+  ],
+]) {
+  test(`the page is the same with a tool's footnote ${name}`, () => {
+    assertSamePage(`### PSL.FAILED\n\n${text}`, `### PSL.FAILED\n\n${plain}`);
+  });
+}
+
+for (const [name, text] of [
+  ["a code span", "One `x[^POS-35120]` two."],
+  ["a fence", "```md\nOne.[^POS-35120]\n\n[^POS-35120]: note\n```"],
+  ["an indented fence", "- One\n\n  ```md\n  One.[^POS-35120]\n\n  [^POS-35120]: note\n  ```"],
+  ["a fence with a longer end", "```md\nPrisma 8 {a}[^POS-35120]\n````"],
+  ["a code span over a line break", "One `x\nPrisma 8 <!-- {a}[^POS-35120]` two."],
+  ["a code span after an escaped backslash", "One \\\\`Prisma 8 {a}[^POS-35120]` two."],
+  ["a footnote with another label", "One.[^1] Two.[^pos-1] Three.[^P-1]\n\n[^1]: note"],
+  ["an escaped mark", "One.\\[^POS-35120]"],
+]) {
+  test(`${name} stays as it is`, () => {
+    assert.ok(generate(`### PSL.FAILED\n\n${text}`).includes(`\n\n${text}\n`));
+  });
+}
+
+for (const [start, end] of [
+  ["```", "    ```"],
+  ["  ```", "```"],
+]) {
+  test(`text after a fence from ${JSON.stringify(start)} to ${JSON.stringify(end)} is checked`, () => {
+    const text = `${start}md\nx\n${end}\n\n{a}\n\n\`\`\`md\nx\n\`\`\``;
+    assert.throws(() => generate(`### PSL.FAILED\n\n${text}`), /MDX-unsafe text/);
+  });
+}
+
+for (const line of ["___", "==="]) {
+  test(`a line ${line} ends a code span, so that the text after it is checked`, () => {
+    const text = `One \`x\n${line}\n{a}\ntwo\`.`;
+    assert.throws(() => generate(`### PSL.FAILED\n\n${text}`), /MDX-unsafe text/);
+  });
+}
+
+test("an indented fence directly below what is left out keeps its indentation", () => {
+  const fence = "  ```md\n  x\n  ```\n\n";
+  for (const additions of [{}, { belowTitle: quotation }]) {
+    const source = withAdditions({ belowTitle: (additions.belowTitle ?? "") + fence });
+    assert.ok(transform(TARGETS.orm, source).mdx.includes(`\n${fence}`));
+  }
+});
+
+test("the page is the same with footnotes and all other additions", () => {
+  const source = withAdditions({ top: metadata, belowTitle: quotation, end: lists })
+    .replace("structured envelope.", "structured envelope.[^POS-35120]")
+    .replace("Match on", `${note}\n\nMatch on`)
+    .replace("Workspace authentication |", "Workspace authentication[^POS-1] |")
+    .replace("\n<!-- kb:begin", `\n${note}\n\n<!-- kb:begin`);
+  for (const target of [TARGETS.orm, TARGETS.cli]) {
+    assert.deepEqual(transform(target, source), transform(target, sourceWith()));
+  }
+});
+
+for (const title of ["# Errors", "## Error reference"]) {
+  test(`the title ${JSON.stringify(title)} stops the generator`, () => {
+    const source = sourceWith().replace("# Error reference", title);
+    assert.throws(() => transform(TARGETS.orm, source), /Expected the source to begin with/);
+  });
+}
+
+for (const [name, additions] of Object.entries({
+  "a marked quotation further down": { end: `\n${quotation}` },
+  "marked lists before other text": { end: `${lists}\nMore text.\n` },
+  "marked lists without an end": { end: lists.replace("<!-- kb:end -->\n", "") },
+  "a comment that the generator does not know": { end: "\n<!-- note -->\n" },
+})) {
+  test(`${name} stops the generator`, () => {
+    assert.throws(() => transform(TARGETS.orm, withAdditions(additions)), /MDX-unsafe text.*<!-- /);
+  });
+}
+
 test("the source's claim to list every code becomes the target's scope with a link to the other page", () => {
   const { mdx, warnings } = transform(TARGETS.orm, sourceWith());
 
