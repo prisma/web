@@ -6,25 +6,15 @@ metaTitle: Log in to Prisma Postgres from GitHub Actions without a password
 metaDescription: Use GitHub Actions OIDC tokens to run Prisma ORM 8 migrations and other jobs against Prisma Postgres, without a database password in your GitHub secrets.
 ---
 
-A GitHub Actions job can log in to Prisma Postgres with a short-lived token from GitHub, so you don't store a database password. The job gets the database on the project branch that has the same name as its Git branch.
+Run migrations and scripts against Prisma Postgres from GitHub Actions without saving a database password in GitHub.
 
 ## 1. Turn on login
 
-You need the Admin role in the workspace.
-
-1. Open your project in the [Prisma Console](https://console.prisma.io) and go to **Settings**.
-1. Under **GitHub Actions database login**, install the GitHub App if the Console asks for it.
-1. Select your repository and click **Connect and enable login**.
-
-:::warning
-
-Protect your `main` branch in GitHub. Anyone who can push to it can run a job with full access to the `main` database.
-
-:::
+In the [Prisma Console](https://console.prisma.io), open your project's **Settings**. Under **GitHub Actions database login**, select your repository and click **Connect and enable login**. You need the Admin role in the workspace.
 
 ## 2. Add the workflow
 
-This workflow applies your Prisma ORM 8 migrations on every push to `main`. The login step sets `DATABASE_URL` for the steps after it.
+This example runs your Prisma ORM 8 migrations on every push to `main`:
 
 ```yaml title=".github/workflows/migrate.yml"
 name: Migrate
@@ -33,71 +23,50 @@ on:
   push:
     branches: [main]
 
-concurrency:
-  group: migrate
-  cancel-in-progress: false
+permissions:
+  contents: read
+  id-token: write # Required for the login
 
 jobs:
   migrate:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write # Lets the job ask GitHub for a token
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
       - run: npm ci
 
       - name: Log in to Prisma Postgres
+        shell: bash
         run: |
-          set -euo pipefail
-
-          github_token() {
-            curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$1" | jq -r .value
+          token() {
+            curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$1" | jq -r .value
           }
-
-          for attempt in 1 2 3 4 5 6; do
-            token=$(github_token prisma-postgres)
-            status=$(curl -sS -o login.json -w '%{http_code}' \
-              -X POST https://api.prisma.io/v1/auth/github-actions/postgres \
-              -H 'Content-Type: application/json' \
-              -d "{\"token\":\"$token\"}")
-            if [ "$status" != 503 ]; then break; fi
-            sleep 30
-          done
-
-          if [ "$status" != 200 ]; then
-            echo "::error::Login failed ($status): $(jq -r '.errorDescription // .error.message' login.json)"
-            exit 1
-          fi
-
-          user=$(jq -r .data.username login.json)
-          password=$(github_token "$(jq -r .data.audience login.json)")
+          github_token=$(token prisma-postgres)
+          curl -sS --fail-with-body --retry 5 --retry-delay 30 -o login.json \
+            --json "{\"token\":\"$github_token\"}" \
+            https://api.prisma.io/v1/auth/github-actions/postgres || { cat login.json; exit 1; }
+          password=$(token "$(jq -r .data.audience login.json)")
           echo "::add-mask::$password"
-          echo "DATABASE_URL=postgres://$user:$password@db.prisma.io:5432/postgres?sslmode=verify-full" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgres://$(jq -r .data.username login.json):$password@db.prisma.io:5432/postgres?sslmode=verify-full" >> "$GITHUB_ENV"
 
       - run: npx prisma db migrate --db "$DATABASE_URL"
 ```
 
-For another tool, replace the last step. Prisma ORM 7 uses `npx prisma migrate deploy`, and `psql` needs `"$DATABASE_URL&sslrootcert=system"`.
+To run something else, replace the last step. Your command can read the connection string from `DATABASE_URL`.
 
-## Limits
+## Good to know
 
-- Only `push` and `schedule` runs on a branch can log in. Pull request runs, manual runs and tags are refused.
-- The token is valid for 5 minutes. Open connections keep working after that, but new ones are refused, so put the login step right before the step that connects.
-- If a branch has several databases, give one a `logicalId` with the [REST API](/rest-api/endpoints/databases/patch-databases-by-database-id) and send it next to `token` in the login step.
-- If you also [deploy to this project from your own GitHub Actions workflow](/compute/deploy-on-push#build-in-your-own-github-actions-instead), anyone who can push to any branch can reach every database in the project.
+- **Branches:** a push to `main` connects to the database on your project's `main` branch. For another Git branch, your project needs a branch with the same name and a database on it.
+- **Events:** login works for `push` and `schedule`. It doesn't work for pull requests or manual runs.
+- **Time limit:** connect within 5 minutes of the login step. Connections that are already open keep working.
+- **Access:** anyone who can push to `main` can change the `main` database, so protect that branch in GitHub. If you also [deploy from your own GitHub Actions workflow](/compute/deploy-on-push#build-in-your-own-github-actions-instead), a push to any branch can reach every database in the project.
 
-## Fix a failed login
+## If the login fails
 
-| Message | Fix |
+| Error | What to do |
 | --- | --- |
-| `ACTIONS_ID_TOKEN_REQUEST_TOKEN: unbound variable` | Add `id-token: write` to the job's `permissions`. |
-| `Only a push or a scheduled run on a branch can log in` | Start the job with `push` or `schedule`. |
-| `Invalid GitHub Actions token` | Check that login is on in **Settings**, and that your project has a branch with the same name and one database on it. |
-| `Token configuration not yet synced` | Click **Re-run jobs** in GitHub. |
-| `OIDC login refused: token expired` | Move the login step closer to the step that connects. |
+| `URL rejected` | Add `id-token: write` to `permissions`. |
+| `Invalid GitHub Actions token` | Check that login is on in **Settings**, and that the matching project branch has exactly one database. |
+| `token expired` | Move the login step right before the step that connects. |
