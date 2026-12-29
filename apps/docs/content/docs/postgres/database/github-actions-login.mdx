@@ -6,7 +6,7 @@ metaTitle: Log in to Prisma Postgres from GitHub Actions without a password
 metaDescription: Use GitHub Actions OIDC tokens to run Prisma ORM 8 migrations and other jobs against Prisma Postgres, without a database password in your GitHub secrets.
 ---
 
-Run migrations and scripts against Prisma Postgres from GitHub Actions without saving a database password in GitHub.
+Run migrations and scripts against Prisma Postgres from GitHub Actions without saving a database password in GitHub. The job logs in with a short-lived GitHub OIDC token instead.
 
 ## 1. Turn on login
 
@@ -37,20 +37,7 @@ jobs:
           node-version: 24
       - run: npm ci
 
-      - name: Log in to Prisma Postgres
-        shell: bash
-        run: |
-          token() {
-            curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$1" | jq -r .value
-          }
-          github_token=$(token prisma-postgres)
-          curl -sS --fail-with-body --retry 5 --retry-delay 30 -o login.json \
-            --json "{\"token\":\"$github_token\"}" \
-            https://api.prisma.io/v1/auth/github-actions/postgres || { cat login.json; exit 1; }
-          password=$(token "$(jq -r .data.audience login.json)")
-          echo "::add-mask::$password"
-          echo "DATABASE_URL=postgres://$(jq -r .data.username login.json):$password@db.prisma.io:5432/postgres?sslmode=verify-full" >> "$GITHUB_ENV"
-
+      - uses: prisma/cloud-deploy-action/postgres-login@v1
       - run: npx prisma db migrate --db "$DATABASE_URL"
 ```
 
@@ -67,6 +54,6 @@ To run something else, replace the last step. Your command can read the connecti
 
 | Error | What to do |
 | --- | --- |
-| `URL rejected` | Add `id-token: write` to `permissions`. |
+| ``Add `id-token: write` to the permissions of this job`` | Add it as shown in the example. |
 | `Invalid GitHub Actions token` | Check that login is on in **Settings**, and that the matching project branch has exactly one database. |
 | `token expired` | Move the login step right before the step that connects. |
