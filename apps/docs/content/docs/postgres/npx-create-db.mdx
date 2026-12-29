@@ -23,6 +23,8 @@ Give the user the full `claimUrl` and exact UTC `deletionDate` in your final rep
 
 See the [JSON example and agent instructions](#use-create-db-with-coding-agents), [how to handle errors](#handle-json-errors) and [temporary database options](#temporary-database-options).
 
+A shorter plain-text version of these steps, for an agent that can fetch a URL, is at [create-db.prisma.io/llms.txt](https://create-db.prisma.io/llms.txt).
+
 ## Prerequisites
 
 To run the CLI, install these tools. If you prefer to skip installation, [use the browser](#create-a-database-in-the-browser).
@@ -302,7 +304,15 @@ npx create-db@latest status proj_abc123 --json
 ```
 
 - `unclaimed` means you can still claim the database. Open the returned `claimUrl` before the original deletion time.
-- `claimed_or_deleted` means the service couldn't find that ID among unclaimed databases. The database may already be in your workspace, it may have expired, or the ID may be incorrect.
+- `claimed_or_deleted` means the service couldn't find that ID among unclaimed databases. The database may already be in your workspace, it may have been deleted when its time ran out, or the ID may be incorrect.
+
+For `claimed_or_deleted`, open the claim link to see which one it was. The page checks before you sign in, and its heading gives the answer:
+
+- **Already claimed:** The database is in the workspace of the person who claimed it. If that was you, open it in the [Console](https://console.prisma.io/).
+- **This database was deleted:** Its data is gone. **Create and claim a new database** gives you an empty one after you sign in.
+- **This database may already be claimed or expired:** The service has no record of what happened. It keeps a record for 90 days, starting with databases claimed or deleted since December 24, 2026. Sign in to check whether the database is yours.
+
+If the check takes too long, the page shows the usual claim button instead, and signing in gives the answer.
 
 To get the link even if the status check fails, run the following command.
 
