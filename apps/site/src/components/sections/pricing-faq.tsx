@@ -35,19 +35,24 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
       "A side project with 1 GB of data and 60,000 requests a month can cost $0. At three SQL statements per request, that's 60,000 × 3 = 180,000 operations, leaving 20,000 for the rest of the workspace. [Prisma Compute adds $0 in this example](/pricing/calculator?app=api&requests=60000&ops=180000&storage=1). The calculator's API profile uses 5 GB-hours of memory, 1 active vCPU-hour and 1.5 GB of outbound bandwidth at that traffic, all within Free.",
   },
   {
-    question: "Can a read-heavy SaaS app get expensive with per-operation pricing?",
-    answer:
-      "Yes, if each request runs many SQL statements. Take a dashboard with 2.4 million requests a month and 12 GB of data. At three reads per request, 7.2 million operations fit within Pro's 10 million, so the database costs $49. At 12 reads per request, 2.4 million × 12 = 28.8 million operations. The extra 18.8 million cost $2 per million, bringing the bill to $49 + $37.60 = $86.60. Hosting the app on [Prisma Compute](https://www.prisma.io/docs/compute/pricing) adds $5.26 in either example if app usage stays at 200 GB-hours of memory ($1.20), 40 active vCPU-hours ($2.56) and 60 GB outbound ($1.50). Pro includes the requests. That's $54.26 or $91.86 with hosting.",
-  },
-  {
-    question: "When is Supabase cheaper than Prisma Postgres for a read-heavy app?",
-    answer:
-      "At 2.4 million requests a month and 12 SQL reads per request, Supabase Pro on Medium is cheaper ($75.66 vs. $86.60 on Prisma Pro). At three reads, Prisma drops to $49. Supabase stays at $75.66 because you pay by the hour for the instance. These database estimates assume 12 GB of data, 60 GB of database transfer and no app hosting. For an organization with one [Supabase Pro](https://supabase.com/pricing) project over 720 hours, that's $25 + [720 × $0.0822 for Medium](https://supabase.com/docs/guides/platform/manage-your-usage/compute) − $10 in compute credits + [$1.48 for disk](https://supabase.com/docs/guides/platform/manage-your-usage/disk-size) (20 GB provisioned, 8 GB included). This is a hypothetical workload. A different instance size changes the comparison. Prices checked 2026-12-24.",
-  },
-  {
     question: "What would an agency pay for five small apps?",
     answer:
-      "About $15.10 a month on Starter in this example. Five apps in one workspace each make 100,000 requests a month, run three SQL statements per request and store 1 GB. That's 5 × 100,000 × 3 = 1.5 million operations and 5 GB total. Starter includes 1 million operations and 10 GB, so the extra half million operations at $8 per million bring the database bill to $10 + $4 = $14. Hosting all five apps on [Prisma Compute adds about $1.10](/pricing/calculator?app=api&requests=500000&ops=1500000&storage=5) for memory, active CPU and bandwidth using the calculator's API profile. The 500,000 requests fit within Starter's 5 million.",
+      "Five apps can share one $10 Starter workspace. If each app stores 1 GB and runs three SQL statements per request, 20,000 requests per app each month add up to 5 × 20,000 × 3 = 300,000 operations. That's within Starter's 1 million operations and 10 GB of storage. The 100,000 requests are included. Hosting these apps on Prisma Compute adds about $0.22 for memory, CPU time and bandwidth in the calculator's API profile. [That comes to $10.22 a month](/pricing/calculator?app=api&requests=100000&ops=300000&storage=5).",
+  },
+  {
+    question: "What would a read-heavy SaaS dashboard cost on Pro?",
+    answer:
+      "The database costs $49 a month in this example. A dashboard with 500,000 requests a month and 12 SQL reads per request uses 6 million operations. With 12 GB of data, it fits within Pro's 10 million operations and 50 GB of storage. Hosting it on Prisma Compute adds about $1.10 for memory, CPU time and bandwidth in the calculator's API profile, [bringing the total to $50.10](/pricing/calculator?app=api&requests=500000&ops=6000000&storage=12). Above 10 million operations, each extra million costs $2.",
+  },
+  {
+    question: "When should I choose Business over Pro?",
+    answer:
+      "Business starts at $129 a month for 50 million database operations and 100 GB of storage. At 50 million operations and up to 50 GB, the database costs the same on Pro ($49 + 40 × $2 = $129). After that, each extra million costs $1 on Business and $2 on Pro. Prisma Compute usage is billed separately. For [HIPAA support](/postgres/hipaa), sign a Business Associate Agreement (BAA) on Business before you store or process protected health information with Prisma Postgres or Prisma Compute.",
+  },
+  {
+    question: "Could Supabase cost less for a read-heavy dashboard?",
+    answer:
+      "Yes, if a Small instance can handle your workload. For 6 million reads and 12 GB of data, [Supabase Pro](https://supabase.com/pricing) would cost about $31.31 versus $49 on Prisma Pro for the database alone. For a single project, that's the $25 plan plus [$14.83 for 720 hours on Small](https://supabase.com/docs/guides/platform/manage-your-usage/compute), less $10 in compute credits, plus [$1.48 for a 20 GB disk](https://supabase.com/docs/guides/platform/manage-your-usage/disk-size) with 8 GB included. Both estimates assume transfer within plan limits and exclude app hosting.",
   },
   {
     // Added 2026-12-01: the Free plan runs production apps within its limits.

@@ -332,9 +332,11 @@ test("the Free plan production FAQ quotes the plans table's figures", () => {
 // The example-cost FAQs state monthly totals. Recompute the Prisma ones with
 // the calculator, so a price change fails here until the FAQs are updated too.
 test("the example-cost FAQs match the calculator", () => {
+  const markdown = renderPricingMarkdown();
   const answer = (question: string) => {
     const faq = PRICING_FAQS.find((item) => item.question === question);
     assert.ok(faq, question);
+    assert.ok(markdown.includes(faq.answer), question);
     return faq.answer;
   };
   const plan = (id: string) => {
@@ -363,26 +365,50 @@ test("the example-cost FAQs match the calculator", () => {
     `${Number(side.bandwidthGB.toFixed(2))} GB of outbound bandwidth`,
   ]);
 
-  const saas = { requests: 2_400_000, memoryGBHours: 200, cpuHours: 40, bandwidthGB: 60 };
-  const three = estimate(plan("pro"), 7_200_000, 12, saas);
-  const twelve = estimate(plan("pro"), 28_800_000, 12, saas);
-  quotes(answer("Can a read-heavy SaaS app get expensive with per-operation pricing?"), [
-    `the database costs ${usd(three.postgresTotal)}`,
-    `${usd(twelve.opsOverage)} = ${usd(twelve.postgresTotal)}`,
-    `adds ${usd(three.compute.total)} in either example`,
-    `${usd(three.total)} or ${usd(twelve.total)} with hosting`,
-  ]);
-  quotes(answer("When is Supabase cheaper than Prisma Postgres for a read-heavy app?"), [
-    `${usd(twelve.postgresTotal)} on Prisma Pro`,
-    `Prisma drops to ${usd(three.postgresTotal)}`,
+  const apps = computeUsage({ requests: 5 * 20_000, profile: api });
+  const agency = estimate(plan("starter"), apps.requests * 3, 5, apps);
+  assert.equal(agency.postgresTotal, agency.plan.base);
+  quotes(answer("What would an agency pay for five small apps?"), [
+    `one ${usd(agency.postgresTotal)} Starter workspace`,
+    "5 × 20,000 × 3 = 300,000 operations",
+    `adds about ${usd(agency.compute.total)}`,
+    `comes to ${usd(agency.total)} a month`,
+    "/pricing/calculator?app=api&requests=100000&ops=300000&storage=5",
   ]);
 
-  const apps = computeUsage({ requests: 500_000, profile: api });
-  const agency = estimate(plan("starter"), 1_500_000, 5, apps);
-  quotes(answer("What would an agency pay for five small apps?"), [
-    `About ${usd(agency.total)} a month on Starter`,
-    `${usd(agency.opsOverage)} = ${usd(agency.postgresTotal)}`,
-    `adds about ${usd(agency.compute.total)}`,
+  const saas = computeUsage({ requests: 500_000, profile: api });
+  const reads = saas.requests * 12;
+  const dashboard = estimate(plan("pro"), reads, 12, saas);
+  assert.equal(dashboard.postgresTotal, dashboard.plan.base);
+  assert.ok(dashboard.total < estimate(plan("starter"), reads, 12, saas).total);
+  quotes(answer("What would a read-heavy SaaS dashboard cost on Pro?"), [
+    `database costs ${usd(dashboard.postgresTotal)} a month`,
+    `adds about ${usd(dashboard.compute.total)}`,
+    `total to ${usd(dashboard.total)}`,
+    "/pricing/calculator?app=api&requests=500000&ops=6000000&storage=12",
+  ]);
+
+  const pro = plan("pro");
+  const business = plan("business");
+  const atCrossover = estimate(pro, business.opsIncluded, pro.storageIncludedGB);
+  assert.equal(atCrossover.postgresTotal, business.base);
+  const extraMillion = (id: string) =>
+    estimate(plan(id), business.opsIncluded + 1_000_000, 50).postgresTotal - business.base;
+  quotes(answer("When should I choose Business over Pro?"), [
+    `Business starts at ${usd(business.base)} a month`,
+    `${usd(pro.base)} + 40 × ${usd(extraMillion("pro"))} = ${usd(business.base)}`,
+    `${usd(extraMillion("business"))} on Business and ${usd(extraMillion("pro"))} on Pro`,
+    "[HIPAA support](/postgres/hipaa)",
+    "sign a Business Associate Agreement (BAA)",
+  ]);
+
+  // Supabase's published hourly rates for a 30-day month, before rounding.
+  const small = 720 * 0.0206;
+  const disk = 720 * (20 - 8) * 0.000171;
+  quotes(answer("Could Supabase cost less for a read-heavy dashboard?"), [
+    `${usd(25 + small - 10 + disk)} versus ${usd(dashboard.postgresTotal)} on Prisma Pro`,
+    `${usd(small)} for 720 hours on Small`,
+    `${usd(disk)} for a 20 GB disk`,
   ]);
 });
 
