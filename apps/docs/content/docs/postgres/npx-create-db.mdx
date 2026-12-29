@@ -23,6 +23,8 @@ Give the user the full `claimUrl` and exact UTC `deletionDate` in your final rep
 
 See the [JSON example and agent instructions](#use-create-db-with-coding-agents), [how to handle errors](#handle-json-errors) and [temporary database options](#temporary-database-options).
 
+If you can't run commands, [create the database over MCP or HTTP](#create-a-database-over-mcp-or-http).
+
 A shorter plain-text version of these steps, for an agent that can fetch a URL, is at [create-db.prisma.io/llms.txt](https://create-db.prisma.io/llms.txt).
 
 ## Prerequisites
@@ -157,6 +159,37 @@ You can also use [create-db.prisma.io](https://create-db.prisma.io) without inst
 2. Edit tables in the **Schema** tab or browse your data in **Studio**.
 3. Copy the connection string into your project.
 4. [Claim the database](#claiming-your-database) before its deletion time to keep it.
+
+## Create a database over MCP or HTTP
+
+An agent that can't run `npx`, such as one in a chat app, can use the create-db MCP server. It needs no Prisma account and no sign-in.
+
+```bash title="Terminal"
+claude mcp add --transport http create-db https://create-db.prisma.io/mcp
+```
+
+In another client, add a remote MCP server (Streamable HTTP) with the URL `https://create-db.prisma.io/mcp` and no authentication. It has two tools:
+
+| Tool | What it does |
+| --- | --- |
+| `create_temporary_prisma_postgres_database` | Creates a database. The optional arguments are `region`, `ttl` and `name`. |
+| `list_regions` | Lists the regions that are available now. |
+
+Without MCP, send one HTTP request. All fields are optional:
+
+```bash title="Terminal"
+curl -X POST https://create-db.prisma.io/v1/databases \
+  -H 'Content-Type: application/json' \
+  -d '{"region": "eu-west-3", "ttl": "24h"}'
+```
+
+Both return the [JSON that `--json` prints](#use-create-db-with-coding-agents), without `ready` and `pooledReady`, because they don't wait for the database. If the first connection fails, try it again for up to 30 seconds instead of creating another database.
+
+- **Lifetime:** 72 hours, or the `ttl` you set. [Claim the database](#claiming-your-database) before `deletionDate` to keep it.
+- **Limits:** each IP address can create 20 databases a minute over MCP and 5 a minute over HTTP.
+- **Fields and errors:** the [HTTP API reference](https://github.com/prisma/create-db/blob/main/apps/create-db-worker/HTTP_API.md) lists them, and says what stays the same within `/v1`.
+
+To manage the databases in your Prisma account, use the [Prisma MCP server](/ai/tools/mcp-server) instead. It asks you to sign in.
 
 ## Use create-db with coding agents
 
