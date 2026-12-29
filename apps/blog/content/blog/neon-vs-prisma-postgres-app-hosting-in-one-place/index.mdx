@@ -135,6 +135,8 @@ For several services, or a database the deploy creates and hands to each service
 
 Prisma Postgres has no preview that copies production data: a preview database starts with none, on Prisma Compute and with the Prisma Postgres integration for Vercel alike, and your migrations give it its tables. And each Compute service runs in one region, chosen from six. Neon covers the first and Fly.io the second. The Compute FAQ keeps the full list under [Where it has trade-offs](https://www.prisma.io/docs/compute/faq#where-it-has-trade-offs).
 
+If your app requires automatic failover, review [how Prisma Postgres handles a server failure](https://www.prisma.io/postgres/high-availability) before you move.
+
 ## How to move from Neon
 
 Both sides are standard PostgreSQL, so the move is a dump and a restore, and you keep your ORM or driver and point it at the new connection string. The [switch-from-Neon guide](https://www.prisma.io/docs/guides/switch-to-prisma-postgres/from-neon) uses PostgreSQL 17 tools, because Prisma Postgres runs PostgreSQL 17, and it stops if the source is newer; [Neon supports Postgres 14 through 18](https://neon.com/docs/postgresql/postgres-version-policy), so check the source version first. The guide moves one branch and one database, not other branches, roles or integrations, and it keeps writes stopped from the final `pg_dump` until the row counts match and traffic switches to the pooled connection string, so rehearse once with a throwaway dump. The guide then reconnects the app with whichever Postgres client it uses, with or without Prisma ORM.
