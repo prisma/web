@@ -308,8 +308,9 @@ function assertMdxSafe(markdown) {
 const METADATA = /^---[^\S\n]*\n(?:[^\n]*\n)*?---[^\S\n]*\n(?:[^\S\n]*\n)*/;
 const TITLE = /^# Error reference[^\S\n]*\n(?:[^\S\n]*\n)*/;
 const MARKED_QUOTATION =
-  /^(?: {0,3}>[^\n]*\n)*? {0,3}>[^\n]*<!-- kb -->[^\S\n]*(?:\n(?:[^\S\n]*\n)*|$)/;
-const MARKED_LISTS = /\s*\n<!-- kb:begin -->[^\S\n]*\n(?:(?!<!-- kb)[\s\S])*\n<!-- kb:end -->\s*$/;
+  /^(?: {0,3}>[^\n]*\n)*? {0,3}>[^\n]*<!-- recall -->[^\S\n]*(?:\n(?:[^\S\n]*\n)*|$)/;
+const MARKED_LISTS =
+  /\s*\n<!-- recall:begin -->[^\S\n]*\n(?:(?!<!-- recall)[\s\S])*\n<!-- recall:end -->\s*$/;
 
 // A footnote of the documentation tool has a label such as `POS-35120`.
 const MARK = String.raw`(?<!\\)\[\^[A-Z]{2,}-\d+\]`;
@@ -345,15 +346,15 @@ function withoutFootnotes(markdown) {
  *
  *   # Error reference
  *
- *   > A note. <!-- kb -->        a quotation, up to the line that ends with the mark
+ *   > A note. <!-- recall -->    a quotation, up to the line that ends with the mark
  *
  *   The text of the page.[^POS-35120]
  *
  *   [^POS-35120]: A note.        footnotes with such a label, anywhere below the title
  *
- *   <!-- kb:begin -->            lists of related documents, at the end of the file
+ *   <!-- recall:begin -->        lists of related documents, at the end of the file
  *   ...
- *   <!-- kb:end -->
+ *   <!-- recall:end -->
  *
  * Each part is optional. A comment in any other place stays in the text, and
  * assertMdxSafe refuses it.
