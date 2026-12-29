@@ -1,39 +1,42 @@
 ---
 title: Log in from GitHub Actions
-description: Connect a GitHub Actions job to Prisma Postgres with a short-lived GitHub token instead of a stored password.
+description: Run migrations and other GitHub Actions jobs against Prisma Postgres without storing a database password in GitHub.
 url: /postgres/database/github-actions-login
 metaTitle: Log in to Prisma Postgres from GitHub Actions without a password
-metaDescription: Use GitHub Actions OIDC tokens to run migrations and other jobs against Prisma Postgres, without a database password in your GitHub secrets.
+metaDescription: Use GitHub Actions OIDC tokens to run Prisma ORM 8 migrations and other jobs against Prisma Postgres, without a database password in your GitHub secrets.
 ---
 
-A GitHub Actions job can log in to Prisma Postgres with a short-lived token that GitHub creates for that job. You don't store a database password in GitHub.
+This page sets up a workflow that applies your migrations to Prisma Postgres on every push to `main`, with no database password in your GitHub secrets. Instead of a password, the job uses an OpenID Connect (OIDC) token, which GitHub creates for that run. The token expires after 5 minutes, so there is no long-lived secret to leak or replace.
 
-Each job connects to the database of its own branch. A push to `main` gets the database on the `main` branch of your Prisma project. A push to `feat/cart` gets the database on the `feat/cart` branch, if there is one.
+A Prisma project has branches, like a Git repository, and each branch can have its own database. This login gives a job the database on the project branch that has the same name as its Git branch, so a push to `main` connects to the database on your project's `main` branch.
 
 ## Prerequisites
 
-- A project in the [Prisma Console](https://console.prisma.io) with a Prisma Postgres database.
-- A GitHub repository whose branch has the same name as the project's branch, such as `main`.
-- The Admin role in the workspace.
+- A project in the [Prisma Console](https://console.prisma.io) with a Prisma Postgres database on its `main` branch.
+- The Admin role in the workspace that owns the project.
+- A GitHub repository where you can install a GitHub App.
+- For the example workflow, a Prisma ORM 8 app in that repository, with its `migrations/` directory and `package-lock.json` committed. If you use something else, keep the login step and [change the steps around it](#use-another-tool-or-branch).
 
 ## 1. Turn on login for your repository
 
-1. Open your project in the Console and go to **Settings**.
-1. Find **GitHub Actions database login**. If it asks for the Prisma GitHub App, click **Install GitHub App** and give it access to your repository.
-1. Choose your GitHub account and select the repository.
-1. Click **Connect and enable login**, then confirm.
+Connect the repository to your project, so that Prisma knows which workflows to accept. This only turns on the login: it does not build or deploy your app.
 
-If the project is already connected to a repository, the section shows that repository. Click **Enable login** instead.
+1. Open your project in the Console and go to **Settings**.
+1. Find the **GitHub Actions database login** section. If it shows **Install GitHub App**, click it and give the app access to your repository.
+1. Choose your GitHub account, then select the repository.
+1. Click **Connect and enable login**, and confirm.
+
+The section now shows the name of your repository and a **Disable login** button. If your project was already connected to a repository, you see its name from the start, and you click **Enable login** instead.
 
 :::warning
 
-Protect your production branch in GitHub. Anyone who can push to it can run a job that connects to the production database.
+Protect your `main` branch in GitHub, for example by requiring a review before a merge. Anyone who can push to `main` can change the workflow and run any query on the `main` database.
 
 :::
 
-## 2. Add the login step to your workflow
+## 2. Add the workflow
 
-This workflow applies your Prisma ORM 8 migrations on every push to `main`. The login step finds the database of the branch and sets `DATABASE_URL` for the steps after it.
+Create this workflow in your repository. The **Log in to Prisma Postgres** step sets `DATABASE_URL` to a connection string with the token as its password, and the steps after it can use it. Copy that step as it is:
 
 ```yaml title=".github/workflows/migrate.yml"
 name: Migrate
@@ -42,13 +45,16 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: read
-  id-token: write # Lets the job ask GitHub for a token
+concurrency:
+  group: migrate
+  cancel-in-progress: false
 
 jobs:
   migrate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Lets the job ask GitHub for a token
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,7 +83,7 @@ jobs:
           done
 
           if [ "$status" != 200 ]; then
-            cat login.json
+            echo "::error::Login failed ($status): $(jq -r '.errorDescription // .error.message' login.json)"
             exit 1
           fi
 
@@ -89,52 +95,100 @@ jobs:
       - run: npx prisma db migrate --db "$DATABASE_URL"
 ```
 
-The step uses two tokens. It sends the first one to Prisma to find the database. The second one is the password, and it works only for that database.
+The first login on a branch can take a minute or more. The step tries again by itself, so you don't need to do anything.
 
-The first login on a branch can answer `503` while Prisma sets it up. The step waits 30 seconds and tries again, up to six times.
+## 3. Check that it works
 
-`DATABASE_URL` is a direct connection string, so other tools can use it too. `psql` also needs `&sslrootcert=system` at the end of it.
+After you merge the workflow into `main`, open the **Actions** tab of your GitHub repository and select the **Migrate** run. When the login worked, the last step prints how many migrations it applied, such as one migration with two changes:
 
-## Token lifetime
-
-The token lasts 5 minutes. A connection that is already open keeps working after that, but a new connection is refused. Put the login step right before the step that needs the database. If a later step connects after 5 minutes, run the login step again before it.
-
-## Which runs can log in
-
-Only a run started by `push` or `schedule` on a branch can log in. A scheduled run uses the default branch of the repository.
-
-Pull request runs, manual runs (`workflow_dispatch`) and tag pushes are refused. To use a database from a pull request, run the job on `push` to its branch, and create a database on the Prisma branch with the same name.
-
-## Choose between several databases
-
-If a branch has more than one database, Prisma can't tell which one you want and refuses the login. Give the database a `logicalId` with [`PATCH /v1/databases/{databaseId}`](/rest-api/endpoints/databases/patch-databases-by-database-id), then add it to the request in the login step:
-
-```bash
--d "{\"token\":\"$token\",\"logicalId\":\"main-db\"}"
+```prisma-output
+✔ Applied 1 migration(s) (2 operation(s)) across 1 contract space(s)
 ```
 
-## Turn off login
+If the login step fails, the run shows an error that starts with `Login failed`. [Fix a failed login](#fix-a-failed-login) lists the messages.
 
-Open the project's **Settings** in the Console and click **Disable login**. New logins are refused, and open connections stay open.
+## Use another tool or branch
 
-If you uninstall the Prisma GitHub App or remove the repository from it, login stops too. Adding the repository back to the app doesn't turn login on again: connect it again in **Settings**.
+Any tool that takes a PostgreSQL connection string can use `DATABASE_URL`. Replace the last step of the workflow with your own command. For Prisma ORM 7, use this command, which reads `DATABASE_URL` through `url: env("DATABASE_URL")` in your `prisma.config.ts`:
 
-## Troubleshooting
+```yaml title=".github/workflows/migrate.yml"
+      - run: npx prisma migrate deploy
+```
 
-| What you see | What to check |
+`psql` needs one more option, so that it can check the server's certificate:
+
+```yaml title=".github/workflows/migrate.yml"
+      - run: psql "$DATABASE_URL&sslrootcert=system" -c "select 1"
+```
+
+To use the login on another Git branch, add its name to `branches` in the workflow. The project needs a branch with the same name and a database on it. Prisma creates the project branch when you push a new Git branch, but without a database. To add one, open the project in the Console, select the branch in the sidebar, and click **+** next to **Databases**.
+
+## Log in right before you connect
+
+The token in `DATABASE_URL` is valid for 5 minutes. It is only checked when a connection opens, so a migration that is already running can finish after that. A step that opens a new connection later fails with `OIDC login refused: token expired`.
+
+Put slow steps, such as installing packages or building your app, before the login step. If a job needs the database again later, add the login step a second time, right before the step that connects.
+
+## Runs that can log in
+
+A job can log in when a `push` to a branch or a `schedule` started it. A scheduled job runs on the default branch of your repository, so it gets the database of that branch.
+
+If you use **Re-run jobs** in GitHub on one of these runs, it can log in again.
+
+Jobs started by `pull_request`, by `workflow_dispatch` or by a pushed tag are refused. To give each pull request its own database, follow [A Prisma Postgres database for every pull request](/guides/postgres/github-actions-preview-databases), which stores a Prisma service token in GitHub instead.
+
+## Log in when a branch has several databases
+
+When a branch has more than one database, the login fails with `Invalid GitHub Actions token` until you say which one you want. You do that with a `logicalId`, a name that you give the database once and then send with each login.
+
+Set the name with the REST API. You need a [service token](/rest-api/authentication#service-tokens) and the database ID, which `npx prisma postgres list` prints:
+
+```bash
+curl -X PATCH "https://api.prisma.io/v1/databases/<database id>" \
+  -H "Authorization: Bearer <service token>" \
+  -H "Content-Type: application/json" \
+  -d '{"logicalId":"main-db"}'
+```
+
+Then replace the `-d` line in the login step, so that it sends the same name:
+
+```bash title=".github/workflows/migrate.yml"
+-d "{\"token\":\"$token\",\"logicalId\":\"main-db\"}")
+```
+
+## Fix a failed login
+
+These messages come from the login step:
+
+| Message | Fix |
 | --- | --- |
-| `ACTIONS_ID_TOKEN_REQUEST_TOKEN: unbound variable` | The workflow needs `permissions: id-token: write`. |
-| `Only a push or a scheduled run on a branch can log in` | The run was started by another event, such as `pull_request`. |
-| `Invalid GitHub Actions token` | Login is on for this repository, the app can access it, and the project has a branch with the same name with exactly one database on it. |
-| `503` after six tries | Run the job again. If it still fails, [contact support](/console/more/support). |
+| `ACTIONS_ID_TOKEN_REQUEST_TOKEN: unbound variable` | Add `id-token: write` to the job's `permissions`. |
+| `Only a push or a scheduled run on a branch can log in` | Start the job with `push` or `schedule`. |
+| `Invalid GitHub Actions token` | Check the list below. |
+| `Token configuration not yet synced` | The step tried for three minutes and the database was not ready. Click **Re-run jobs** in GitHub. If you still see this, [contact support](/console/more/support). |
 
-## Security
+A later step can fail with `OIDC login refused: token expired`. In that case, [log in right before you connect](#log-in-right-before-you-connect).
 
-- **Any job in the repository can log in.** This includes every workflow with `id-token: write` that runs on a push or a schedule, on any branch that has a database.
-- **A job has full access to its database**, like any other [Prisma Postgres credential](/postgres/database/connecting-to-your-database#access-and-permissions).
-- **A repository that also deploys to the project can reach every database in it**, from any branch. Protecting the production branch doesn't prevent this. To limit access to the database of the same branch, use a repository that is connected only for database login.
+You get `Invalid GitHub Actions token` when Prisma finds no database for the job. Check that:
+
+- the project's **Settings** show your repository, with login turned on;
+- the Prisma GitHub App still has access to the repository;
+- your project has a branch with the same name as the Git branch;
+- that branch has a database, and if it has more than one, the login step [sends a `logicalId`](#log-in-when-a-branch-has-several-databases).
+
+## What a workflow can access
+
+Every workflow in the connected repository can log in when it has `id-token: write`, a push or a schedule started it, and its branch has a database. A job that logs in has [full access](/postgres/database/connecting-to-your-database#access-and-permissions) to that database, so it can change and delete data.
+
+If you also [deploy apps to this project from your own GitHub Actions workflow](/compute/deploy-on-push#build-in-your-own-github-actions-instead), anyone who can push to any branch of the repository can reach every database in the project, even when `main` is protected. In that case, give write access to the repository only to people who may use all of those databases.
+
+## Turn login off
+
+Open the project's **Settings** and click **Disable login**. New logins are refused, but connections that are already open stay open until the job closes them.
+
+Login also stops when you uninstall the Prisma GitHub App or remove the repository from it. If you add the repository to the app again later, login stays off until you connect the repository again in **Settings**.
 
 ## Next steps
 
-- [GitHub Actions](/guides/integrations/github-actions): check migrations on every pull request before you deploy them.
+- [GitHub Actions](/guides/integrations/github-actions): check migrations on every pull request before they reach production.
 - [Connecting to your database](/postgres/database/connecting-to-your-database): get a connection string for your app or your own computer.
