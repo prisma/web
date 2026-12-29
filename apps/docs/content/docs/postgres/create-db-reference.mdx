@@ -12,7 +12,7 @@ Run `npx create-db@latest` to create a temporary Prisma Postgres database. To ch
 
 | Command | Result | Options |
 | --- | --- | --- |
-| `create` (default) | Creates a new database and prints its [direct and pooled connection strings](#connection-strings), claim URL and deletion time. | [Creation options](#creation-options) |
+| `create` (default) | Creates a new database, [waits until it accepts a connection](#waiting-for-the-database) and prints its [direct and pooled connection strings](#connection-strings), claim URL and deletion time. | [Creation options](#creation-options) |
 | `regions` | Lists available AWS regions. | `--json` (`-j`) |
 | `status [projectId]` | Returns `unclaimed` or `claimed_or_deleted`. For an unclaimed database, the result includes the claim URL and the deletion time. For one that is gone, [`outcome`](#database-states) says which of the two happened. Without a project ID, it reads `CLAIM_URL` from `.env` in the current folder, or from the file you pass with `--env`. | `--env <file>` (`-e`), `--json` (`-j`) |
 | `claim <projectId>` | Prints a claim URL. Use `--open` to open it in a browser. Complete the claim by signing in. | `--open` (`-o`), `--json` (`-j`) |
@@ -53,6 +53,7 @@ The service keeps a record for 90 days, starting with databases claimed or delet
 | `--copy` | `-c` | Copy the direct connection string to your clipboard. |
 | `--quiet` | `-q` | Print only the direct connection string to stdout. The claim URL and deletion time go to stderr. |
 | `--open` | `-o` | Open the claim URL in your browser. |
+| `--no-wait` | | Return as soon as the database is created, without [waiting](#waiting-for-the-database) until it accepts a connection. |
 | `--user-agent <name/version>` | `-u` | Identify the calling tool. The value appears in the claim URL as `utm_source`. Omit personal data and secrets. |
 | `--help` | `-h` | Display help for the command. |
 
@@ -68,6 +69,29 @@ A Prisma Postgres database has two connection strings, and `create-db` returns b
 Both work before you claim the database. If the service returns no direct endpoint, `connectionString` and `DATABASE_URL` hold the pooled string. If it returns no pooled string next to the direct one, the pooled line, field and key are absent. See [Which connection to use](/postgres/database/connecting-to-your-database#which-connection-to-use) for the cases that need the direct connection at runtime.
 
 `--env` also writes `DATABASE_EXPIRES_AT`, the UTC time the database is deleted unless you claim it. It is the same value as `deletionDate` in the JSON output.
+
+## Waiting for the database
+
+A new database needs a few seconds before it accepts connections. `create-db` waits until each connection string it returns has answered a query, for 30 seconds at most, and then prints the result. This needs create-db 1.11.0 or newer.
+
+With `--json`, two fields say whether you can connect:
+
+| Field | Connection string it describes |
+| --- | --- |
+| `ready` | `connectionString` |
+| `pooledReady` | `pooledConnectionString`. The field is absent when there is no pooled string. |
+
+`true` means the connection string answered. `false` means it had not answered when the wait ended. The database exists in both cases, so don't run the command again. A `false` field comes with an entry in `warnings`:
+
+| `code` | Cause | What to do |
+| --- | --- | --- |
+| `database_not_ready` | The connection string didn't answer within the wait. | Try the connection again after a few seconds. |
+| `database_unreachable` | Your machine couldn't open a connection to the database host. | Check that your network allows outgoing connections to port 5432. |
+| `database_wait_interrupted` | Ctrl+C or a `SIGTERM` signal stopped the command during the wait. | Use the printed result, and try the connection again after a few seconds. |
+
+Without `--json`, the same warning is one line on stderr. The exit code is 0 for the first two. After `database_wait_interrupted` it is 130 for Ctrl+C or 143 for `SIGTERM`, and the result is still printed and written to the `--env` file. If that file can't be written, the exit code is 1.
+
+To skip the wait, pass `--no-wait` or set `CREATE_DB_WAIT_MS=0` in the environment. The JSON output then has neither field. To change the 30-second limit, set `CREATE_DB_WAIT_MS` to another number of milliseconds, up to 300000 (5 minutes).
 
 ## Regions
 
