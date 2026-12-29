@@ -34,15 +34,17 @@ The kit starts on SQLite. The next two steps move it to Prisma Postgres.
 
 ## 2. Set up Prisma Postgres
 
-The React starter kit already created `.env` with your `APP_KEY`. Create a development database without an account and save its credentials to a separate file.
+The React starter kit already created `.env` with your `APP_KEY`. Keep files that contain credentials out of version control.
 
-Check that the parent folder is private and outside your repository, and that `../task-manager-db.env` does not exist. Otherwise, give `--env` a new private path outside the repository.
+If `.env` sets `DATABASE_URL` and you want to keep that database, skip the rest of this step. Confirm that it connects directly to your PostgreSQL development database, then go to step 3 without running `create-db` or copying a new URL.
+
+To create a development database without an account, save its credentials to a separate file. Check that the parent folder is private and outside your repository, and that `../task-manager-db.env` does not exist. Otherwise, give `--env` a new private path outside the repository.
 
 ```npm
 npx create-db@latest --env ../task-manager-db.env
 ```
 
-When both connection strings are available, the output includes the path you chose.
+The confirmation shows the file path and the keys the command wrote. It lists `DATABASE_URL_POOLED` only when the service returns a separate pooled URL.
 
 ```text no-copy
 Wrote DATABASE_URL, DATABASE_URL_POOLED, CLAIM_URL and DATABASE_EXPIRES_AT to ../task-manager-db.env
@@ -50,7 +52,9 @@ Wrote DATABASE_URL, DATABASE_URL_POOLED, CLAIM_URL and DATABASE_EXPIRES_AT to ..
 
 The command also prints a claim link and the time the database is deleted. Open the link before then to keep the database. Step 7 creates a separate production database.
 
-If the app's `.env` already sets `DATABASE_URL`, replace it only if you intend to switch databases. Copy only the `DATABASE_URL` line from the new file into `.env`. If the value is empty, claim the database and use the direct connection string from the [Console](https://console.prisma.io) instead. Keep the starter's other settings, including `APP_KEY`, and keep both files out of version control.
+To use the new database, check `DATABASE_URL` in the private file. Step 3 runs migrations, so you need the direct connection string (`db.prisma.io`). If the value is empty or points to the pooler (`pooled.db.prisma.io`), claim the database and get the direct connection string from the [Console](https://console.prisma.io). Otherwise, copy only the value of `DATABASE_URL`.
+
+In the app's `.env`, add `DATABASE_URL` if it's missing. If you're switching databases, replace the existing line instead of adding a second one. Keep the starter's other settings, including `APP_KEY`.
 
 ## 3. Connect AdonisJS to Prisma Postgres
 
