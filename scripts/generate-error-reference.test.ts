@@ -172,6 +172,76 @@ for (const [name, top] of Object.entries({
   });
 }
 
+const note =
+  "[^POS-35120]: **POS-35120.** A `<id>` must have {braces}. *Applies to:* every tool. *Why:* [ADR 012](a.md)";
+
+/** `text` with its footnotes gives the same page as `plain`. */
+function assertSamePage(text: string, plain: string) {
+  for (const target of [TARGETS.orm, TARGETS.cli]) {
+    assert.equal(generate(text, target), generate(plain, target));
+  }
+}
+
+for (const [name, text, plain] of [
+  ["at the end of a sentence", `One.[^POS-35120] Two.\n\n${note}\n\nThree.`, "One. Two.\n\nThree."],
+  ["after a space", "One [^POS-35120]. `two` [^POS-1]\n\nThree.", "One. `two`\n\nThree."],
+  ["several in a row", "One.[^POS-35120][^ADR-7] Two.", "One. Two."],
+  ["in a list", "- One[^POS-35120]\n- Two", "- One\n- Two"],
+  [
+    "in a table",
+    "| A | B[^POS-1] |\n| --- | --- |\n| C[^POS-1] | D |",
+    "| A | B |\n| --- | --- |\n| C | D |",
+  ],
+  ["with several notes", `One.[^POS-1]\n\n[^POS-1]: a\n${note}\n\nTwo.`, "One.\n\nTwo."],
+  ["with the note directly below the text", `One.[^POS-1]\n${note}\n\nTwo.`, "One.\n\nTwo."],
+  ["with the note at the end", `One.[^POS-35120]\n\n${note}`, "One."],
+  [
+    "in a paragraph of marks alone",
+    "```ts\nx\n```\n\n[^POS-35120] [^POS-1]\n\nTwo.",
+    "```ts\nx\n```\n\nTwo.",
+  ],
+  ["in a line of marks alone inside a paragraph", "One\n[^POS-1]\ntwo.", "One\ntwo."],
+  [
+    "in a paragraph of marks followed by its note",
+    `One.\n\n[^POS-1]\n\n${note}\n\nTwo.`,
+    "One.\n\nTwo.",
+  ],
+  ["without a note", "One.[^POS-35120]", "One."],
+  ["without a mark", `One.\n\n${note}\n\nTwo.`, "One.\n\nTwo."],
+  [
+    "in the heading of a code",
+    "One.\n\n### PSL.OTHER[^POS-1]\n\nTwo.",
+    "One.\n\n### PSL.OTHER\n\nTwo.",
+  ],
+]) {
+  test(`the page is the same with a tool's footnote ${name}`, () => {
+    assertSamePage(`### PSL.FAILED\n\n${text}`, `### PSL.FAILED\n\n${plain}`);
+  });
+}
+
+for (const [name, text] of [
+  ["a code span", "One `x[^POS-35120]` two."],
+  ["a fence", "```md\nOne.[^POS-35120]\n\n[^POS-35120]: note\n```"],
+  ["an indented fence", "- One\n\n  ```md\n  One.[^POS-35120]\n\n  [^POS-35120]: note\n  ```"],
+  ["a footnote with another label", "One.[^1] Two.[^pos-1] Three.[^P-1]\n\n[^1]: note"],
+  ["an escaped mark", "One.\\[^POS-35120]"],
+]) {
+  test(`${name} stays as it is`, () => {
+    assert.ok(generate(`### PSL.FAILED\n\n${text}`).includes(`\n\n${text}\n`));
+  });
+}
+
+test("the page is the same with footnotes and all other additions", () => {
+  const source = withAdditions({ top: metadata, belowTitle: quotation, end: lists })
+    .replace("structured envelope.", "structured envelope.[^POS-35120]")
+    .replace("Match on", `${note}\n\nMatch on`)
+    .replace("Workspace authentication |", "Workspace authentication[^POS-1] |")
+    .replace("\n<!-- kb:begin", `\n${note}\n\n<!-- kb:begin`);
+  for (const target of [TARGETS.orm, TARGETS.cli]) {
+    assert.deepEqual(transform(target, source), transform(target, sourceWith()));
+  }
+});
+
 for (const title of ["# Errors", "## Error reference"]) {
   test(`the title ${JSON.stringify(title)} stops the generator`, () => {
     const source = sourceWith().replace("# Error reference", title);

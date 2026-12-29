@@ -79,11 +79,12 @@ function applyOrmNamingStandard(body) {
 }
 
 // Every span this file must treat as opaque, in the forms CommonMark allows:
-// a fence opened with three or more backticks or tildes and closed by its own
-// delimiter, and an inline span delimited by any number of backticks. Both the
-// prose rewriter and the MDX check read this, so neither can reach inside code
-// and rewrite an identifier or trip over a brace that is only ever displayed.
-const CODE_SEGMENT = /^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[^\S\n]*$|(`+)[^\n]*?\2/gm;
+// a fence opened with three or more backticks or tildes, indented or not, and
+// closed by its own delimiter, and an inline span delimited by any number of
+// backticks. Whatever rewrites or checks prose reads this, so that it can't
+// reach inside code and rewrite an identifier, or trip over a brace that is
+// only ever displayed.
+const CODE_SEGMENT = /^[^\S\n]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[^\S\n]*\1[^\S\n]*$|(`+)[^\n]*?\2/gm;
 
 /** Applies a prose-only rewrite, leaving every code segment untouched. */
 function replaceInProse(body, pattern, replacement) {
@@ -300,6 +301,29 @@ const TITLE = /^# Error reference[^\S\n]*\n\s*/;
 const MARKED_QUOTATION = /^(?: {0,3}>[^\n]*\n)*? {0,3}>[^\n]*<!-- kb -->[^\S\n]*(?:\n\s*|$)/;
 const MARKED_LISTS = /\s*\n<!-- kb:begin -->[^\S\n]*\n(?:(?!<!-- kb)[\s\S])*\n<!-- kb:end -->\s*$/;
 
+// A footnote of the documentation tool has a label such as `POS-35120`.
+const MARK = String.raw`(?<!\\)\[\^[A-Z]{2,}-\d+\]`;
+// A note, or marks with no other text, and so a whole line to leave out.
+const FOOTNOTE_LINE = String.raw`^[^\S\n]*(?:${MARK}:[^\n]*|${MARK}(?:[^\S\n]*${MARK})*[^\S\n]*)(?:\n|(?![\s\S]))`;
+const BLANK_LINE = String.raw`^[^\S\n]*\n`;
+// Code comes first, so that a footnote inside it is never matched. Blank lines
+// after footnote lines go too if there is one before them already.
+const CODE_OR_FOOTNOTE = new RegExp(
+  `${CODE_SEGMENT.source}|(` +
+    String.raw`(?<=${BLANK_LINE}|(?<![\s\S]))(?:${FOOTNOTE_LINE})+(?:${BLANK_LINE})*` +
+    `|(?:${FOOTNOTE_LINE})+` +
+    String.raw`|(?:(?<=\S)[^\S\n]+)?${MARK})`,
+  "gm",
+);
+
+/** Leaves out the documentation tool's footnotes. Those with any other label stay. */
+function withoutFootnotes(markdown) {
+  const text = markdown.replace(CODE_OR_FOOTNOTE, (match, _fence, _span, footnote) =>
+    footnote === undefined ? match : "",
+  );
+  return text === markdown ? markdown : text.replace(/\n\s*$/, "\n");
+}
+
 /**
  * The text of the page, without its title and without what the product repo's
  * documentation tool adds for readers of that repo:
@@ -312,13 +336,15 @@ const MARKED_LISTS = /\s*\n<!-- kb:begin -->[^\S\n]*\n(?:(?!<!-- kb)[\s\S])*\n<!
  *
  *   > A note. <!-- kb -->        a quotation, up to the line that ends with the mark
  *
- *   The text of the page.
+ *   The text of the page.[^POS-35120]
+ *
+ *   [^POS-35120]: A note.        footnotes with such a label, anywhere below the title
  *
  *   <!-- kb:begin -->            lists of related documents, at the end of the file
  *   ...
  *   <!-- kb:end -->
  *
- * Each part is optional. A mark in any other place stays in the text, and
+ * Each part is optional. A comment in any other place stays in the text, and
  * assertMdxSafe refuses it.
  */
 function pageText(markdown) {
@@ -331,7 +357,9 @@ function pageText(markdown) {
         "Correct the canonical error-reference.md or teach this generator to handle it.",
     );
   }
-  return fromTitle.replace(TITLE, "").replace(MARKED_QUOTATION, "").replace(MARKED_LISTS, "\n");
+  return withoutFootnotes(fromTitle.replace(TITLE, ""))
+    .replace(MARKED_QUOTATION, "")
+    .replace(MARKED_LISTS, "\n");
 }
 
 const SOURCE_SCOPE_SENTENCE = "This page lists every published code.";
