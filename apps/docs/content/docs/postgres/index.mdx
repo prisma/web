@@ -101,7 +101,9 @@ If your project already has a `prisma/schema.prisma` file for PostgreSQL (Prisma
 
    Save the claim link and deletion time from the output. If you don't see a direct connection string (`db.prisma.io`), [claim the database](/postgres/npx-create-db#claiming-your-database) and copy the direct string from the Console.
 
-   Check which database `DATABASE_URL` points to before you run migrations. Set it to the new direct connection string in `.env` only if you intend to use the new database. Keep the file out of version control. Prisma ORM 6 reports a conflict if both `.env` and `prisma/.env` set `DATABASE_URL`.
+   Check which database `DATABASE_URL` points to before you run migrations. With Prisma ORM 6, check both `.env` and `prisma/.env` for an old URL. Keep `DATABASE_URL` in one file because duplicate definitions can cause a conflict.
+
+   If you intend to use the new database, set `DATABASE_URL` to the new direct connection string in `.env`. Keep the file out of version control.
 
 2. Point the Prisma CLI at the new database before you run a migration:
    - If the config or the schema's `datasource` block reads another variable for migrations, such as `DIRECT_URL`, set it to the same connection string.

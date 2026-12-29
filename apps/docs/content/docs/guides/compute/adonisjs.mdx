@@ -15,8 +15,6 @@ This guide builds a task manager with [AdonisJS](https://adonisjs.com) and React
 
 The app follows AdonisJS conventions: Lucid models and migrations, VineJS validators, session auth, and React pages rendered with [Inertia](https://inertiajs.com). Prisma Postgres is a standard PostgreSQL database, so Lucid connects to it with the `pg` driver and a connection string. The app does not use Prisma ORM.
 
-Every command below was run end to end, including the deploy.
-
 ## Prerequisites
 
 - [Node.js](https://nodejs.org) 24.11 or newer on the 24 line, or 26 or newer
@@ -36,21 +34,23 @@ The kit starts on SQLite. The next two steps move it to Prisma Postgres.
 
 ## 2. Set up Prisma Postgres
 
-Create a database for development without an account.
+The React starter kit already created `.env` with your `APP_KEY`. Create a development database without an account and save its credentials to a separate file.
 
-Use this command only if the project has no `.env` file. Keep the new file out of version control. To protect an existing `.env`, use `--env <path>` with a new private file outside your repository instead.
+Check that the parent folder is private and outside your repository, and that `../task-manager-db.env` does not exist. Otherwise, give `--env` a new private path outside the repository.
 
 ```npm
-npx create-db@latest --env .env
+npx create-db@latest --env ../task-manager-db.env
 ```
+
+When both connection strings are available, the output includes the path you chose.
 
 ```text no-copy
-Wrote DATABASE_URL, DATABASE_URL_POOLED, CLAIM_URL and DATABASE_EXPIRES_AT to .env
+Wrote DATABASE_URL, DATABASE_URL_POOLED, CLAIM_URL and DATABASE_EXPIRES_AT to ../task-manager-db.env
 ```
 
-If you saved the result separately, check the starter's `.env` first. Copy only `DATABASE_URL` from the new file and keep the other settings, including `APP_KEY`. Replace a URL that's already there only if you intend to switch databases.
+The command also prints a claim link and the time the database is deleted. Open the link before then to keep the database. Step 7 creates a separate production database.
 
-The command also prints a claim link and the time the database is deleted. Open the link before then to keep the database. It is only for development, because the deploy in step 7 creates a separate production database for you.
+If the app's `.env` already sets `DATABASE_URL`, replace it only if you intend to switch databases. Copy only the `DATABASE_URL` line from the new file into `.env`. If the value is empty, claim the database and use the direct connection string from the [Console](https://console.prisma.io) instead. Keep the starter's other settings, including `APP_KEY`, and keep both files out of version control.
 
 ## 3. Connect AdonisJS to Prisma Postgres
 
