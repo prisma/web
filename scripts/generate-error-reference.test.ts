@@ -224,7 +224,8 @@ for (const [name, text] of [
   ["a code span", "One `x[^POS-35120]` two."],
   ["a fence", "```md\nOne.[^POS-35120]\n\n[^POS-35120]: note\n```"],
   ["an indented fence", "- One\n\n  ```md\n  One.[^POS-35120]\n\n  [^POS-35120]: note\n  ```"],
-  ["a fence that contains an indented one", "```md\n- x\n    ```\nPrisma 8 {a}[^POS-35120]\n```"],
+  ["a fence with a longer end", "```md\nPrisma 8 {a}[^POS-35120]\n````"],
+  ["a code span over a line break", "One `x\nPrisma 8 <!-- {a}[^POS-35120]` two."],
   ["a footnote with another label", "One.[^1] Two.[^pos-1] Three.[^P-1]\n\n[^1]: note"],
   ["an escaped mark", "One.\\[^POS-35120]"],
 ]) {
@@ -232,6 +233,24 @@ for (const [name, text] of [
     assert.ok(generate(`### PSL.FAILED\n\n${text}`).includes(`\n\n${text}\n`));
   });
 }
+
+for (const [start, end] of [
+  ["```", "    ```"],
+  ["  ```", "```"],
+]) {
+  test(`text after a fence from ${JSON.stringify(start)} to ${JSON.stringify(end)} is checked`, () => {
+    const text = `${start}md\nx\n${end}\n\n{a}\n\n\`\`\`md\nx\n\`\`\``;
+    assert.throws(() => generate(`### PSL.FAILED\n\n${text}`), /MDX-unsafe text/);
+  });
+}
+
+test("an indented fence directly below what is left out keeps its indentation", () => {
+  const fence = "  ```md\n  x\n  ```\n\n";
+  for (const additions of [{}, { belowTitle: quotation }]) {
+    const source = withAdditions({ belowTitle: (additions.belowTitle ?? "") + fence });
+    assert.ok(transform(TARGETS.orm, source).mdx.includes(`\n${fence}`));
+  }
+});
 
 test("the page is the same with footnotes and all other additions", () => {
   const source = withAdditions({ top: metadata, belowTitle: quotation, end: lists })

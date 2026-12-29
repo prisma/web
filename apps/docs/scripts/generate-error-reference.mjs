@@ -78,13 +78,20 @@ function applyOrmNamingStandard(body) {
   );
 }
 
-// Every span this file must treat as opaque, in the forms CommonMark allows:
-// a fence opened with three or more backticks or tildes, indented or not, and
-// closed by its own delimiter with the same indentation, and an inline span
-// delimited by any number of backticks. Whatever rewrites or checks prose reads
-// this, so that it can't reach inside code and rewrite an identifier, or trip
-// over a brace that is only ever displayed.
-const CODE_SEGMENT = /^([^\S\n]*(?:`{3,}|~{3,}))[^\n]*\n[\s\S]*?^\1[^\S\n]*$|(`+)[^\n]*?\2/gm;
+// Every span this file must treat as opaque, by the rules of MDX, which the
+// page is compiled as: a fence of three or more backticks or tildes, up to a
+// line with only the same or a longer fence, each with any indentation, and an
+// inline span between two equal runs of backticks, within one paragraph.
+// Whatever rewrites or checks prose reads this, so that it can't reach inside
+// code and rewrite an identifier, or trip over a brace that is only ever
+// displayed.
+const FENCED_CODE =
+  /^[^\S\n]*((`|~)\2{2,})(?!\2)(?!(?<=`)[^\n]*`)[^\n]*\n(?:[^\n]*\n)*?[^\S\n]*\1\2*[^\S\n]*$/;
+const NEW_BLOCK = /\n[^\S\n]*(?:\n|#|[-*+>|]|\d+[.)]|`{3}|~{3})/;
+const CODE_SPAN = new RegExp(
+  `(?<![\\\\\`])(\`+)(?!\`)(?:(?!${NEW_BLOCK.source})[\\s\\S])*?(?<!\`)\\3(?!\`)`,
+);
+const CODE_SEGMENT = new RegExp(`${FENCED_CODE.source}|${CODE_SPAN.source}`, "gm");
 
 /** Applies a prose-only rewrite, leaving every code segment untouched. */
 function replaceInProse(body, pattern, replacement) {
@@ -296,9 +303,10 @@ function assertMdxSafe(markdown) {
   }
 }
 
-const METADATA = /^---[^\S\n]*\n(?:[^\n]*\n)*?---[^\S\n]*\n\s*/;
-const TITLE = /^# Error reference[^\S\n]*\n\s*/;
-const MARKED_QUOTATION = /^(?: {0,3}>[^\n]*\n)*? {0,3}>[^\n]*<!-- kb -->[^\S\n]*(?:\n\s*|$)/;
+const METADATA = /^---[^\S\n]*\n(?:[^\n]*\n)*?---[^\S\n]*\n(?:[^\S\n]*\n)*/;
+const TITLE = /^# Error reference[^\S\n]*\n(?:[^\S\n]*\n)*/;
+const MARKED_QUOTATION =
+  /^(?: {0,3}>[^\n]*\n)*? {0,3}>[^\n]*<!-- kb -->[^\S\n]*(?:\n(?:[^\S\n]*\n)*|$)/;
 const MARKED_LISTS = /\s*\n<!-- kb:begin -->[^\S\n]*\n(?:(?!<!-- kb)[\s\S])*\n<!-- kb:end -->\s*$/;
 
 // A footnote of the documentation tool has a label such as `POS-35120`.
@@ -319,7 +327,7 @@ const CODE_OR_FOOTNOTE = new RegExp(
 
 /** Leaves out the documentation tool's footnotes. Those with any other label stay. */
 function withoutFootnotes(markdown) {
-  const text = markdown.replace(CODE_OR_FOOTNOTE, (match, _fence, _span, footnote) =>
+  const text = markdown.replace(CODE_OR_FOOTNOTE, (match, _fence, _fenceSign, _run, footnote) =>
     footnote === undefined ? match : "",
   );
   return text === markdown ? markdown : text.replace(/\n\s*$/, "\n");
