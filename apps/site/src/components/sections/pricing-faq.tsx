@@ -103,9 +103,15 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
       "Every plan: Free (12-hour window), Starter (24-hour window), Pro (7-day window), Business and Enterprise (30-day window). Restore to any point in the window up to 10 minutes ago. The restore creates a new database in the same project and region, so the original stays untouched. Daily backups are separate: Free has none, Starter and Pro keep them for 7 days, and Business for 30. See [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) in the docs.",
   },
   {
+    // Rates and allowances match the "Buckets" rows in pricing-spec-table.
+    question: "How much do Buckets cost?",
+    answer:
+      "Every plan includes 10 GiB of storage, 1 million write requests and 1 million read requests a month. Beyond that, paid plans pay $0.015 per GiB of storage a month, $4 per million writes and $0.40 per million reads. Billing starts on 1 February 2027, and usage before then isn't billed. Free has no usage billing. [How Buckets are billed](https://www.prisma.io/docs/storage#pricing).",
+  },
+  {
     question: "Are there egress fees?",
     answer:
-      "Not for your database. Unlimited data transfer is included with Prisma Postgres on all plans. Prisma Compute includes 10 GB of outbound bandwidth per month on Free. Paid plans bill outbound bandwidth at $0.025 per GB.",
+      "Not for your database or your buckets. Unlimited data transfer is included with Prisma Postgres and Buckets on all plans. Prisma Compute includes 10 GB of outbound bandwidth per month on Free. Paid plans bill outbound bandwidth at $0.025 per GB.",
   },
   {
     question: "Can I change plans later?",

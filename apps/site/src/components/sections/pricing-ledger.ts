@@ -15,9 +15,9 @@
  *  rates panel under the plan cards. */
 export const PRICING_FLOW_LEDE =
   "On paid plans, usage-based billing covers the work itself: requests beyond your plan, " +
-  "provisioned memory, active CPU and outbound bandwidth on Prisma Compute, and operations (one " +
-  "per query) and storage beyond your plan on Prisma Postgres. Free has monthly limits and no " +
-  "usage billing.";
+  "provisioned memory, active CPU and outbound bandwidth on Prisma Compute, operations (one per " +
+  "query) and storage beyond your plan on Prisma Postgres, and, from 1 February 2027, storage and " +
+  "requests beyond the included amounts on Buckets. Free has monthly limits and no usage billing.";
 
 // "Free on every plan", the third cost-control card (client, 2026-11-22: "three
 // cost control ideas"). Each item traces to the docs or existing copy,

@@ -5,7 +5,7 @@ summary: "Start from the bill, not the dashboard: open your provider's cost view
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-22"
-updatedAt: "2026-12-14"
+updatedAt: "2026-12-29"
 readingTime: "10 min read"
 faq:
   - question: "Does stopping a database stop the charges?"
@@ -157,7 +157,7 @@ Know the limits before you rely on it:
 - The docs describe automatic teardown only for deleting a Git branch while the GitHub repository is connected. Previews per Git branch come from deploy on push; an app deployed only from the terminal or the REST API doesn't get them, so remove its services with `service delete`. A database that an app without Composer reads from `DATABASE_URL` isn't created per preview, so deleting the branch doesn't remove it. A stage you deployed from the terminal is torn down with the `destroy` operation from `@prisma/composer/control` ([Destroying](/docs/composer/deploying#destroying)), and a branch made with `service create --branch` needs its services, databases and buckets deleted with the commands above.
 - Background work started with `waitUntil` or `KeepAwakeGuard` keeps an instance awake, and awake instances bill memory. Pass a `signal` with a timeout so a hung promise or a guard that is never released can't keep it awake indefinitely ([Keeping instances awake](/docs/compute/keeping-instances-awake)).
 - A test service that something keeps calling, such as an uptime monitor or a CI workflow, keeps doing billed work. Turn the caller off too.
-- [Object Store pricing](/docs/compute/object-storage) isn't published yet.
+- Object Store buckets you leave behind keep storing files. Every plan includes 10 GiB, and paid plans are [billed for storage beyond that](/docs/storage#pricing) from 1 February 2027.
 - If the leftover resources are on AWS, Azure, Google Cloud or another host, the fix is in that provider's cost tools. Moving hosts doesn't remove what is already there, and for cost tracking by tag across many services, the large clouds' cost tools go further than a per-app usage page.
 
 ## How to prevent it

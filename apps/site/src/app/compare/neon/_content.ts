@@ -118,7 +118,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     feature: "Auth, object storage, and AI gateway",
     neon: "Managed Better Auth, S3-compatible Object Storage, and an AI Gateway ship as Neon backend primitives, declared in `neon.ts`.",
     prisma:
-      "S3-compatible Object Store buckets live in the project, next to its databases and Compute apps; pricing and plan limits are not published yet. Use integrations with other tools for auth and an AI gateway.",
+      "S3-compatible Object Store buckets live in the project, next to its databases and Compute apps. Every plan includes 10 GiB of storage, 1 million writes and 1 million reads a month, and paid plans are billed beyond that from 1 February 2027. Use integrations with other tools for auth and an AI gateway.",
     sources: {
       neon: "https://neon.com/docs/get-started/backend-overview",
       prisma: "https://www.prisma.io/docs/storage",

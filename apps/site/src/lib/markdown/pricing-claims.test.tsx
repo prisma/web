@@ -26,7 +26,11 @@ import {
   NO_DAILY_BACKUPS,
   PLANS,
 } from "@/components/sections/pricing-plans";
-import { GROUPS, NO_QUERY_CACHE_NOTE } from "@/components/sections/pricing-spec-table";
+import {
+  BUCKETS_BILLING_NOTE,
+  GROUPS,
+  NO_QUERY_CACHE_NOTE,
+} from "@/components/sections/pricing-spec-table";
 import { renderHomeMarkdown } from "@/lib/markdown/home";
 import { renderPricingMarkdown } from "@/lib/markdown/pricing";
 
@@ -155,6 +159,19 @@ test("the plan table shows the pool mode, pooled query limit and Free spend limi
     /\| Operation duration \(db queries\) \| 10 min pooled, unlimited direct \| 10 min pooled, unlimited direct \| 10 min pooled, unlimited direct \| 10 min pooled, unlimited direct \|/,
   );
   assert.match(markdown, /\| Spend limits \| Fixed at \$0, no card required \| Included \|/);
+});
+
+test("the Buckets rows match between the plan table and its Markdown, with the billing start date", () => {
+  const buckets = GROUPS.find((g) => g.label === "Buckets");
+  assert.ok(buckets);
+  assert.deepEqual(specRow("Buckets", "Storage included")?.values, Array(4).fill("10 GiB"));
+
+  const markdown = renderPricingMarkdown();
+  for (const row of buckets.rows) {
+    assert.ok(markdown.includes(`| ${row.label} | ${row.values.join(" | ")} |`), row.label);
+  }
+  assert.ok(markdown.includes(BUCKETS_BILLING_NOTE));
+  assert.match(BUCKETS_BILLING_NOTE, /1 February 2027/);
 });
 
 // Confirmed by the Metal team (2026-11-25): limits are per database, and the
