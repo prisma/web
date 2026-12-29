@@ -404,11 +404,15 @@ test("the example-cost FAQs match the calculator", () => {
 
   // Supabase's published hourly rates for a 30-day month, before rounding.
   const small = 720 * 0.0206;
+  const medium = 720 * 0.0822;
   const disk = 720 * (20 - 8) * 0.000171;
   quotes(answer("Could Supabase cost less for a read-heavy dashboard?"), [
     `${usd(25 + small - 10 + disk)} versus ${usd(dashboard.postgresTotal)} on Prisma Pro`,
     `${usd(small)} for 720 hours on Small`,
     `${usd(disk)} for a 20 GB disk`,
+    `If the workload needs Medium, the same 720 hours cost ${usd(medium)}`,
+    `the Supabase total to ${usd(25 + medium - 10 + disk)}`,
+    "exclude app hosting",
   ]);
 });
 

@@ -52,7 +52,7 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
   {
     question: "Could Supabase cost less for a read-heavy dashboard?",
     answer:
-      "Yes, if a Small instance can handle your workload. For 6 million reads and 12 GB of data, [Supabase Pro](https://supabase.com/pricing) would cost about $31.31 versus $49 on Prisma Pro for the database alone. For a single project, that's the $25 plan plus [$14.83 for 720 hours on Small](https://supabase.com/docs/guides/platform/manage-your-usage/compute), less $10 in compute credits, plus [$1.48 for a 20 GB disk](https://supabase.com/docs/guides/platform/manage-your-usage/disk-size) with 8 GB included. Both estimates assume transfer within plan limits and exclude app hosting.",
+      "Yes, if a Small instance can handle your workload. For 6 million reads and 12 GB of data, [Supabase Pro](https://supabase.com/pricing) would cost about $31.31 versus $49 on Prisma Pro for the database alone. For a single project, that's the $25 plan plus [$14.83 for 720 hours on Small](https://supabase.com/docs/guides/platform/manage-your-usage/compute), less $10 in compute credits, plus [$1.48 for a 20 GB disk](https://supabase.com/docs/guides/platform/manage-your-usage/disk-size) with 8 GB included. If the workload needs Medium, the same 720 hours cost $59.18, bringing the Supabase total to $75.66. These estimates assume transfer within plan limits and exclude app hosting.",
   },
   {
     // Added 2026-12-01: the Free plan runs production apps within its limits.
