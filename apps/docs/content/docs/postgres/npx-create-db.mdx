@@ -17,7 +17,7 @@ metaDescription: Create a Prisma Postgres database from the terminal with one co
 
 ## For coding agents
 
-If the task needs a temporary database and you don't have one, run `npx create-db@latest --json` with Node.js 20.12 or newer. Use `pooledConnectionString` in the app at runtime and `connectionString`, the direct connection, for migrations. An app that uses `LISTEN/NOTIFY`, session-level `SET`, or queries that can run longer than 10 minutes needs the direct connection at runtime too. If `ready` or `pooledReady` is `false`, try that connection again after a few seconds instead of creating another database. Keep credentials out of logs and chat.
+If the task needs a temporary database and you don't have one, run `npx create-db@latest --json` with Node.js 20.12 or newer. Use `pooledConnectionString` in the app at runtime and `connectionString`, the direct connection, for migrations. An app that uses `LISTEN/NOTIFY`, session-level `SET`, or queries that can run longer than 10 minutes needs the direct connection at runtime too. If `ready` or `pooledReady` is `false`, try that connection again for up to 30 seconds instead of creating another database. Keep credentials out of logs and chat.
 
 Give the user the full `claimUrl` and exact UTC `deletionDate` in your final reply. They need to open the link and sign in with a free Prisma account before that deadline to keep the database. Save `projectId` so you can [recover the link](#recover-a-claim-link) without creating another database. If you created the database with `--env .env`, `npx create-db@latest status` finds it from that file. For another file, pass the same path: `npx create-db@latest status --env .env.local`.
 
@@ -220,7 +220,7 @@ npx create-db@latest --json
 
 The agent uses `pooledConnectionString` in the app at runtime and `connectionString`, the direct connection, for migrations and Prisma Studio. If the app reads one variable, set `DATABASE_URL` to the pooled string where the app runs and to the direct string for the migration command. An app that uses `LISTEN/NOTIFY`, session-level `SET`, or queries that can run longer than 10 minutes runs on the direct string as well. As `nextStep` asks, it shows the user `userMessage` word for word, which gives them the claim URL and the deletion time. `finalStep` asks the agent to show the claim URL and deletion time again in its last message when the task is done. `deletionDate` is in UTC, to the second.
 
-`ready` and `pooledReady` say whether `connectionString` and `pooledConnectionString` answered a query before the command returned. If one is `false`, the database still exists: the agent tries that connection again after a few seconds and doesn't create another database. See [Waiting for the database](/postgres/create-db-reference#waiting-for-the-database).
+`ready` and `pooledReady` say whether `connectionString` and `pooledConnectionString` answered a query before the command returned. If one is `false`, the database still exists: the agent tries that connection again for up to 30 seconds and doesn't create another database. The command returns as soon as the direct connection works, so `pooledReady` can be `false` when `ready` is `true`. See [Waiting for the database](/postgres/create-db-reference#waiting-for-the-database).
 
 Keep the connection string out of the `.env` file your team shares, so the agent never points at a database someone else is using.
 
@@ -264,7 +264,7 @@ Before you retry, check for a `claimUrl`. If it's present, the database already 
 
 If there is no `claimUrl`, check the [create-db error codes and retry instructions](/postgres/error-reference#create-db-json-errors) before trying again.
 
-With `--json --env`, creation can succeed even if the file write fails. In that case, the CLI exits with code 1, keeps the successful result on stdout and reports the file error on stderr. Save the returned credentials securely and fix the file before using it.
+With `--env`, the CLI checks that it can write the file before it creates the database. The write can still fail afterwards, for example on a full disk. With `--json`, the CLI exits with code 1, keeps the successful result on stdout and reports the file error on stderr. Save the returned credentials securely and fix the file before using it.
 
 ### Temporary database options
 
