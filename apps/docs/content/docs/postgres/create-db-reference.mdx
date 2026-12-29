@@ -14,10 +14,32 @@ Run `npx create-db@latest` to create a temporary Prisma Postgres database. To ch
 | --- | --- | --- |
 | `create` (default) | Creates a new database and prints its [direct and pooled connection strings](#connection-strings), claim URL and deletion time. | [Creation options](#creation-options) |
 | `regions` | Lists available AWS regions. | `--json` (`-j`) |
-| `status [projectId]` | Returns `unclaimed` or `claimed_or_deleted`. For an unclaimed database, the result includes the claim URL and the deletion time. Without a project ID, it reads `CLAIM_URL` from `.env` in the current folder, or from the file you pass with `--env`. | `--env <file>` (`-e`), `--json` (`-j`) |
+| `status [projectId]` | Returns `unclaimed` or `claimed_or_deleted`. For an unclaimed database, the result includes the claim URL and the deletion time. For one that is gone, [`outcome`](#database-states) says which of the two happened. Without a project ID, it reads `CLAIM_URL` from `.env` in the current folder, or from the file you pass with `--env`. | `--env <file>` (`-e`), `--json` (`-j`) |
 | `claim <projectId>` | Prints a claim URL. Use `--open` to open it in a browser. Complete the claim by signing in. | `--open` (`-o`), `--json` (`-j`) |
 
 Use `--help` (`-h`) with any command to see its options. For JSON failures, see [create-db error codes](/postgres/error-reference#create-db-json-errors).
+
+## Database states
+
+With `--json`, `status` and `claim` return the database's state in `state`. For `claimed_or_deleted`, `outcome` says what happened to the database.
+
+| `state` | `outcome` | Meaning |
+| --- | --- | --- |
+| `unclaimed` | Absent | You can still claim the database before `deletionDate`. |
+| `claimed_or_deleted` | `claimed` | Someone claimed the database. If that was you, open it in the [Console](https://console.prisma.io/). |
+| `claimed_or_deleted` | `deleted` | The database was deleted with its data when its time ran out. Create a new one. |
+| `claimed_or_deleted` | Absent | The service has no record of what happened, or the project ID is wrong. |
+
+The service keeps a record for 90 days, starting with databases claimed or deleted since December 24, 2026. `outcome` needs create-db 1.11.0 or newer.
+
+```json
+{
+  "success": true,
+  "projectId": "proj_abc123",
+  "state": "claimed_or_deleted",
+  "outcome": "deleted"
+}
+```
 
 ## Creation options
 
