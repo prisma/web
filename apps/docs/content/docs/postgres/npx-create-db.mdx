@@ -17,7 +17,7 @@ metaDescription: Create a Prisma Postgres database from the terminal with one co
 
 ## For coding agents
 
-If the task needs a temporary database and you don't have one, run `npx create-db@latest --json` with Node.js 20.12 or newer. Use `pooledConnectionString` in the app at runtime and `connectionString`, the direct connection, for migrations. An app that uses `LISTEN/NOTIFY`, session-level `SET`, or queries that can run longer than 10 minutes needs the direct connection at runtime too. Keep credentials out of logs and chat.
+If the task needs a temporary database and you don't have one, run `npx create-db@latest --json` with Node.js 20.12 or newer. Use `pooledConnectionString` in the app at runtime and `connectionString`, the direct connection, for migrations. An app that uses `LISTEN/NOTIFY`, session-level `SET`, or queries that can run longer than 10 minutes needs the direct connection at runtime too. If `ready` or `pooledReady` is `false`, try that connection again after a few seconds instead of creating another database. Keep credentials out of logs and chat.
 
 Give the user the full `claimUrl` and exact UTC `deletionDate` in your final reply. They need to open the link and sign in with a free Prisma account before that deadline to keep the database. Save `projectId` so you can [recover the link](#recover-a-claim-link) without creating another database. If you created the database with `--env .env`, `npx create-db@latest status` finds it from that file. For another file, pass the same path: `npx create-db@latest status --env .env.local`.
 
@@ -49,7 +49,7 @@ npx create-db@latest
 <br />
 
 - The `@latest` tag automatically downloads and runs the latest version of the tool, so no global installation is required.
-- After a few seconds, you'll receive a **connection string**, a **pooled connection string** and a **claim URL**.
+- The command waits until the database accepts a connection, for 30 seconds at most. You then receive a **connection string**, a **pooled connection string** and a **claim URL**.
 - By default, `create-db` looks up your approximate location from your public IP address, with one request to the [ipapi.co](https://ipapi.co) geolocation service (3-second timeout), and provisions the database in the closest of the six regions. If the lookup fails, it uses `us-east-1`. With `--region`, no lookup is made, so use the flag to choose a region yourself. See the [create-db CLI reference](/postgres/create-db-reference#creation-options) for all creation options.
 
 ### Option 2: Choose a region interactively
@@ -169,6 +169,8 @@ npx create-db@latest --json
   "success": true,
   "connectionString": "postgres://<username>:<password>@db.prisma.io:5432/postgres?sslmode=require",
   "pooledConnectionString": "postgres://<username>:<password>@pooled.db.prisma.io:5432/postgres?sslmode=require",
+  "ready": true,
+  "pooledReady": true,
   "claimUrl": "https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli&utm_content=json",
   "deletionDate": "2026-10-15T08:45:00Z",
   "region": "eu-west-3",
@@ -181,7 +183,11 @@ npx create-db@latest --json
 }
 ```
 
-The agent uses `pooledConnectionString` in the app at runtime and `connectionString`, the direct connection, for migrations and Prisma Studio. If the app reads one variable, set `DATABASE_URL` to the pooled string where the app runs and to the direct string for the migration command. An app that uses `LISTEN/NOTIFY`, session-level `SET`, or queries that can run longer than 10 minutes runs on the direct string as well. As `nextStep` asks, it shows the user `userMessage` word for word, which gives them the claim URL and the deletion time. `finalStep` asks the agent to show the claim URL and deletion time again in its last message when the task is done. `deletionDate` is in UTC, to the second. Keep the connection string out of the `.env` file your team shares, so the agent never points at a database someone else is using.
+The agent uses `pooledConnectionString` in the app at runtime and `connectionString`, the direct connection, for migrations and Prisma Studio. If the app reads one variable, set `DATABASE_URL` to the pooled string where the app runs and to the direct string for the migration command. An app that uses `LISTEN/NOTIFY`, session-level `SET`, or queries that can run longer than 10 minutes runs on the direct string as well. As `nextStep` asks, it shows the user `userMessage` word for word, which gives them the claim URL and the deletion time. `finalStep` asks the agent to show the claim URL and deletion time again in its last message when the task is done. `deletionDate` is in UTC, to the second.
+
+`ready` and `pooledReady` say whether `connectionString` and `pooledConnectionString` answered a query before the command returned. If one is `false`, the database still exists: the agent tries that connection again after a few seconds and doesn't create another database. See [Waiting for the database](/postgres/create-db-reference#waiting-for-the-database).
+
+Keep the connection string out of the `.env` file your team shares, so the agent never points at a database someone else is using.
 
 To write `DATABASE_URL`, `DATABASE_URL_POOLED`, `CLAIM_URL` and `DATABASE_EXPIRES_AT` to a separate env file instead of printing JSON, or to let the database expire sooner than 72 hours:
 
@@ -304,15 +310,9 @@ npx create-db@latest status proj_abc123 --json
 ```
 
 - `unclaimed` means you can still claim the database. Open the returned `claimUrl` before the original deletion time.
-- `claimed_or_deleted` means the service couldn't find that ID among unclaimed databases. The database may already be in your workspace, it may have been deleted when its time ran out, or the ID may be incorrect.
+- `claimed_or_deleted` means the database is no longer waiting to be claimed. `outcome` says whether it was `claimed` or `deleted`. Without `outcome`, it's unknown which one it was, and the ID may be incorrect. See [Database states](/postgres/create-db-reference#database-states).
 
-For `claimed_or_deleted`, open the claim link to see which one it was. The page checks before you sign in, and its heading gives the answer:
-
-- **Already claimed:** The database is in the workspace of the person who claimed it. If that was you, open it in the [Console](https://console.prisma.io/).
-- **This database was deleted:** Its data is gone. **Create and claim a new database** gives you an empty one after you sign in.
-- **This database may already be claimed or expired:** The service has no record of what happened. It keeps a record for 90 days, starting with databases claimed or deleted since December 24, 2026. Sign in to check whether the database is yours.
-
-If the check takes too long, the page shows the usual claim button instead, and signing in gives the answer.
+The claim link shows the same answer before you sign in. If the database was deleted, **Create and claim a new database** on that page gives you an empty one after you sign in.
 
 To get the link even if the status check fails, run the following command.
 
