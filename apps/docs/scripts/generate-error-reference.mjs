@@ -80,11 +80,11 @@ function applyOrmNamingStandard(body) {
 
 // Every span this file must treat as opaque, in the forms CommonMark allows:
 // a fence opened with three or more backticks or tildes, indented or not, and
-// closed by its own delimiter, and an inline span delimited by any number of
-// backticks. Whatever rewrites or checks prose reads this, so that it can't
-// reach inside code and rewrite an identifier, or trip over a brace that is
-// only ever displayed.
-const CODE_SEGMENT = /^[^\S\n]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[^\S\n]*\1[^\S\n]*$|(`+)[^\n]*?\2/gm;
+// closed by its own delimiter with the same indentation, and an inline span
+// delimited by any number of backticks. Whatever rewrites or checks prose reads
+// this, so that it can't reach inside code and rewrite an identifier, or trip
+// over a brace that is only ever displayed.
+const CODE_SEGMENT = /^([^\S\n]*(?:`{3,}|~{3,}))[^\n]*\n[\s\S]*?^\1[^\S\n]*$|(`+)[^\n]*?\2/gm;
 
 /** Applies a prose-only rewrite, leaving every code segment untouched. */
 function replaceInProse(body, pattern, replacement) {
@@ -303,8 +303,9 @@ const MARKED_LISTS = /\s*\n<!-- kb:begin -->[^\S\n]*\n(?:(?!<!-- kb)[\s\S])*\n<!
 
 // A footnote of the documentation tool has a label such as `POS-35120`.
 const MARK = String.raw`(?<!\\)\[\^[A-Z]{2,}-\d+\]`;
-// A note, or marks with no other text, and so a whole line to leave out.
-const FOOTNOTE_LINE = String.raw`^[^\S\n]*(?:${MARK}:[^\n]*|${MARK}(?:[^\S\n]*${MARK})*[^\S\n]*)(?:\n|(?![\s\S]))`;
+// A note, or marks with no other text, and so a whole line to leave out, also
+// in a quotation.
+const FOOTNOTE_LINE = String.raw`^[\t >]*(?:${MARK}:[^\n]*|${MARK}(?:[^\S\n]*${MARK})*[^\S\n]*)(?:\n|(?![\s\S]))`;
 const BLANK_LINE = String.raw`^[^\S\n]*\n`;
 // Code comes first, so that a footnote inside it is never matched. Blank lines
 // after footnote lines go too if there is one before them already.

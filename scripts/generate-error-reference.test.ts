@@ -206,6 +206,7 @@ for (const [name, text, plain] of [
     `One.\n\n[^POS-1]\n\n${note}\n\nTwo.`,
     "One.\n\nTwo.",
   ],
+  ["with the note in a quotation", `> One.[^POS-1]\n> ${note}\n> Two.`, "> One.\n> Two."],
   ["without a note", "One.[^POS-35120]", "One."],
   ["without a mark", `One.\n\n${note}\n\nTwo.`, "One.\n\nTwo."],
   [
@@ -223,6 +224,7 @@ for (const [name, text] of [
   ["a code span", "One `x[^POS-35120]` two."],
   ["a fence", "```md\nOne.[^POS-35120]\n\n[^POS-35120]: note\n```"],
   ["an indented fence", "- One\n\n  ```md\n  One.[^POS-35120]\n\n  [^POS-35120]: note\n  ```"],
+  ["a fence that contains an indented one", "```md\n- x\n    ```\nPrisma 8 {a}[^POS-35120]\n```"],
   ["a footnote with another label", "One.[^1] Two.[^pos-1] Three.[^P-1]\n\n[^1]: note"],
   ["an escaped mark", "One.\\[^POS-35120]"],
 ]) {
