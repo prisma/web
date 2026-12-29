@@ -5,7 +5,7 @@ summary: "Your Next.js preview shows real customer records because it is connect
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-19"
-updatedAt: "2026-12-16"
+updatedAt: "2026-12-29"
 readingTime: "8 min read"
 faq:
   - question: "I changed DATABASE_URL. Why does the preview still show customer records?"
@@ -13,7 +13,7 @@ faq:
   - question: "Can I copy production data into the preview if I anonymize it first?"
     answer: "Yes, if your privacy obligations allow it and the anonymization runs before the data reaches the test database. Masking in place after a copy leaves the real records in the preview database until the job finishes. A seed script with fictional records is simpler to review, because nothing in it came from a customer. If you do use a masked snapshot, keep a record of what it contains and who can read it, and delete it on a schedule."
   - question: "Should every preview get its own database, or can previews share one test database?"
-    answer: "One shared test database is enough when previews only read data or when one person tests at a time. Give each preview its own database when previews run migrations or reset data, because one preview's schema change or reset can break another preview's test. Either way, the test database never holds production records. On Vercel, the Prisma Postgres integration's preview databases give each previewed Git branch its own database and delete it after 7 days without a deployment of that branch."
+    answer: "One shared test database is enough when previews only read data or when one person tests at a time. Give each preview its own database when previews run migrations or reset data, because one preview's schema change or reset can break another preview's test. Either way, the test database never holds production records. On Vercel, the Prisma Postgres integration's preview databases give each previewed Git branch its own database and normally delete it when you delete the branch's last preview deployment. Prisma may also remove inactive preview databases."
   - question: "Do I need Prisma ORM to use a separate Prisma Postgres database?"
     answer: "No. Prisma Postgres is a PostgreSQL database behind a connection string, so `pg`, Drizzle, Kysely and Prisma ORM all connect to it the same way. Prisma ORM is optional. The fix on this page is the same for any client: a different connection string for previews."
 related:
@@ -59,12 +59,14 @@ The last cause is easy to miss, because the preview does have its own database: 
 If the app runs on Vercel with Prisma Postgres from the [Vercel integration](/docs/guides/postgres/vercel), the shortest fix is [preview databases](/docs/guides/postgres/vercel#preview-databases). On the project's connection to the database in Vercel, select **Create Preview Database** (it is off by default). Each Git branch that Vercel deploys as a preview then gets its own new, empty Prisma Postgres database, reused by later preview deployments of that branch, and the integration sets the deployment's connection string for you. Production and its database are not touched. Run your migrations in the build, on preview builds only, after the database check from step 5 and before `next build`; if your tests need data, put a seed with fictional records in the same condition:
 
 ```bash
-node scripts/check-database.mjs && if [ "$VERCEL_ENV" = "preview" ]; then prisma db migrate; fi && next build
+node scripts/check-database.mjs && if [ "$VERCEL_ENV" = "preview" ] && [ "$VERCEL_TARGET_ENV" = "preview" ]; then prisma db migrate; fi && next build
 ```
 
-With Prisma ORM 7, use `prisma migrate deploy` in place of `prisma db migrate`; with another client, run its migration command in the same place.
+Select **Enable access to System Environment Variables** in your Vercel project. Both variables must be `preview` for the migration to run. With Prisma ORM 7, use `prisma migrate deploy` in place of `prisma db migrate`. With another client, run its migration command in the same place.
 
-A preview database is deleted, with its data, when the last preview deployment of its branch is deleted, or after 7 days without a deployment of its branch, and when the Prisma Postgres resource is deleted in Vercel. It works on every plan, Free included, and each preview database counts toward the workspace's database limit (50 on Free); when the limit is reached, the preview deployment fails. Still restrict access first (step 1), and redeploy previews that are already running.
+Deleting the branch's last preview deployment in Vercel normally deletes the preview database and its data. Prisma may also remove inactive preview databases. Deleting the Prisma Postgres resource in Vercel also deletes its preview databases.
+
+Preview databases work on every plan, Free included. Each counts toward the workspace's database limit (50 on Free). At the limit, a preview deployment that needs a new database fails. Still restrict access first (step 1), and redeploy previews that are already running.
 
 On any other host or database, follow these steps:
 
@@ -213,3 +215,7 @@ Know the limits before you rely on it:
 - **The CLI never returns variable values.** `npx prisma project env list --branch <name>` shows which variables a branch's deploy receives, but no command reads a value back, so keep the connection strings in your own secret manager.
 
 For a step-by-step setup of either option, see [hosting a TypeScript test app with a separate database](/postgres/typescript-test-environment). For how previews, staging and feature flags compare, see [how to host a test version without replacing production](/blog/host-a-test-version-without-replacing-production).
+
+## Update history
+
+- 2026-12-29: clarified preview database cleanup and limited the migration example to standard Vercel previews.
