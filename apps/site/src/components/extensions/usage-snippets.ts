@@ -570,6 +570,45 @@ npx prisma db update`,
     "import { createOtelMiddleware } from 'prisma-orm-extension-opentelemetry';",
     "createOtelMiddleware({ serviceName: 'my-app' })",
   ),
+  audit: [
+    {
+      title: "Register it on the client",
+      file: "src/prisma/db.ts",
+      code: `import { auditMiddleware } from 'prisma-orm-extension-audit';
+import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import { currentUserId } from '../auth';
+import type { Contract } from './contract.d.js';
+import contractJson from './contract.json' with { type: 'json' };
+
+export const audit = auditMiddleware({
+  // Your own function that returns the id of the signed-in user.
+  getActorId: () => currentUserId(),
+  onAudit: (event) =>
+    console.log(event.actorId, event.statement, event.table, event.outcome),
+});
+
+export const db = postgres({
+  contract: contractFromJson<Contract>(contractJson),
+  url: process.env['DATABASE_URL']!,
+  middleware: [audit.middleware],
+});`,
+    },
+    {
+      title: "Finish recording before your application stops",
+      file: "src/index.ts",
+      code: `import { audit, db } from './prisma/db';
+
+async function shutdown() {
+  // Close your own server here first. Until you do, new queries can start and the process keeps running.
+  await audit.flush();
+  await db.close();
+}
+
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);`,
+    },
+  ],
 };
 
 /**

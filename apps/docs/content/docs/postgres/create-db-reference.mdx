@@ -12,12 +12,34 @@ Run `npx create-db@latest` to create a temporary Prisma Postgres database. To ch
 
 | Command | Result | Options |
 | --- | --- | --- |
-| `create` (default) | Creates a new database and prints its [direct and pooled connection strings](#connection-strings), claim URL and deletion time. | [Creation options](#creation-options) |
+| `create` (default) | Creates a new database, [waits until it accepts a connection](#waiting-for-the-database) and prints the available [connection strings](#connection-strings), claim URL and deletion time. | [Creation options](#creation-options) |
 | `regions` | Lists available AWS regions. | `--json` (`-j`) |
-| `status [projectId]` | Returns `unclaimed` or `claimed_or_deleted`. For an unclaimed database, the result includes the claim URL and the deletion time. Without a project ID, it reads `CLAIM_URL` from `.env` in the current folder, or from the file you pass with `--env`. | `--env <file>` (`-e`), `--json` (`-j`) |
+| `status [projectId]` | Returns `unclaimed` or `claimed_or_deleted`. For an unclaimed database, the result includes the claim URL and the deletion time. For one that is gone, [`outcome`](#database-states) says which of the two happened. Without a project ID, it reads `CLAIM_URL` from `.env` in the current folder, or from the file you pass with `--env`. | `--env <file>` (`-e`), `--json` (`-j`) |
 | `claim <projectId>` | Prints a claim URL. Use `--open` to open it in a browser. Complete the claim by signing in. | `--open` (`-o`), `--json` (`-j`) |
 
 Use `--help` (`-h`) with any command to see its options. For JSON failures, see [create-db error codes](/postgres/error-reference#create-db-json-errors).
+
+## Database states
+
+With `--json`, `status` and `claim` return the database's state in `state`. For `claimed_or_deleted`, `outcome` says what happened to the database.
+
+| `state` | `outcome` | Meaning |
+| --- | --- | --- |
+| `unclaimed` | Absent | You can still claim the database before `deletionDate`. |
+| `claimed_or_deleted` | `claimed` | Someone claimed the database. If that was you, open it in the [Console](https://console.prisma.io/). |
+| `claimed_or_deleted` | `deleted` | The database was deleted with its data when its time ran out. Create a new one. |
+| `claimed_or_deleted` | Absent | The outcome is unknown. The service may have no record, the lookup may have failed, or the project ID may be wrong. Run the command again, then check the ID. |
+
+The service keeps a record for 90 days, starting with databases claimed or deleted since December 24, 2026. `outcome` needs create-db 1.11.0 or newer.
+
+```json
+{
+  "success": true,
+  "projectId": "proj_abc123",
+  "state": "claimed_or_deleted",
+  "outcome": "deleted"
+}
+```
 
 ## Creation options
 
@@ -26,26 +48,56 @@ Use `--help` (`-h`) with any command to see its options. For JSON failures, see 
 | `--region <region>` | `-r` | Choose an [AWS region](#regions). By default, `create-db` picks the closest region and falls back to `us-east-1` if the lookup fails. |
 | `--interactive` | `-i` | Run in interactive mode to select a region. |
 | `--json` | `-j` | Output machine-readable JSON. |
-| `--env <file>` | `-e` | Write `DATABASE_URL`, `DATABASE_URL_POOLED`, `CLAIM_URL` and `DATABASE_EXPIRES_AT` to the specified `.env` file and print the claim URL and deletion time. The CLI replaces existing values and appends missing keys. |
+| `--env <file>` | `-e` | Save the [connection strings](#connection-strings), `CLAIM_URL` and `DATABASE_EXPIRES_AT`. Use a new private file outside your repository. The CLI prints the claim URL and deletion time. |
 | `--ttl <duration>` | `-t` | Auto-delete after `30m`, or `1h` to `72h`. The default and maximum is `72h`. |
 | `--copy` | `-c` | Copy the direct connection string to your clipboard. |
 | `--quiet` | `-q` | Print only the direct connection string to stdout. The claim URL and deletion time go to stderr. |
 | `--open` | `-o` | Open the claim URL in your browser. |
+| `--no-wait` | | Return as soon as the database is created, without [waiting](#waiting-for-the-database) until it accepts a connection. |
 | `--user-agent <name/version>` | `-u` | Identify the calling tool. The value appears in the claim URL as `utm_source`. Omit personal data and secrets. |
 | `--help` | `-h` | Display help for the command. |
 
 ## Connection strings
 
-A Prisma Postgres database has two connection strings, and `create-db` returns both.
+When the service provides distinct direct and pooled connection strings, `create-db` returns both of them.
 
 | Connection | Use it for | Terminal output | `--json` | `--env` |
 | --- | --- | --- | --- | --- |
 | Pooled | Your app at runtime, such as API handlers and serverless functions | `Pooled (use in your app):` | `pooledConnectionString` | `DATABASE_URL_POOLED` |
 | Direct | Migrations, Prisma Studio and `pg_dump` | `Connection String:` | `connectionString` | `DATABASE_URL` |
 
-Both work before you claim the database. If the service returns no direct endpoint, `connectionString` and `DATABASE_URL` hold the pooled string. If it returns no pooled string next to the direct one, the pooled line, field and key are absent. See [Which connection to use](/postgres/database/connecting-to-your-database#which-connection-to-use) for the cases that need the direct connection at runtime.
+Both work before you claim the database. If the service returns only a pooled string, `connectionString` and `DATABASE_URL` hold that string. See [Which connection to use](/postgres/database/connecting-to-your-database#which-connection-to-use) for the cases that need the direct connection at runtime.
 
-`--env` also writes `DATABASE_EXPIRES_AT`, the UTC time the database is deleted unless you claim it. It is the same value as `deletionDate` in the JSON output.
+If there is no separate pooled string, the CLI omits the pooled line and `pooledConnectionString`. It leaves any existing `DATABASE_URL_POOLED` in place and skips that key in a new file.
+
+If the service returns no connection string, `--env` keeps the first `DATABASE_URL` or writes an empty value if the key is missing. That existing URL can still point to the previous database even though `CLAIM_URL` and `DATABASE_EXPIRES_AT` refer to the new one.
+
+For keys with new values, `--env` updates the first matching line or appends the key if it's missing. It removes later duplicates of those keys and of `DATABASE_URL`, even when it keeps the first URL.
+
+`DATABASE_EXPIRES_AT` is the UTC time the database is deleted unless you claim it. It matches `deletionDate` in the JSON output.
+
+## Waiting for the database
+
+A new database needs a few seconds before it accepts connections. `create-db` waits until each connection string it returns has answered a query, for 30 seconds at most, and then prints the result. This needs create-db 1.11.0 or newer.
+
+With `--json`, two fields say whether you can connect:
+
+| Field | Connection string it describes |
+| --- | --- |
+| `ready` | `connectionString` |
+| `pooledReady` | `pooledConnectionString`. The field is absent when there is no pooled string. |
+
+`true` means the connection string answered. `false` means it had not answered when the wait ended. The database exists in both cases, so don't run the command again. A `false` field comes with an entry in `warnings`:
+
+| `code` | Cause | What to do |
+| --- | --- | --- |
+| `database_not_ready` | The connection string didn't answer within the wait. | Try the connection again after a few seconds. |
+| `database_unreachable` | Your machine couldn't open a connection to the database host. | Check that your network allows outgoing connections to port 5432. |
+| `database_wait_interrupted` | Ctrl+C or a `SIGTERM` signal stopped the command during the wait. | Use the printed result, and try the connection again after a few seconds. |
+
+Without `--json`, the same warning is one line on stderr. The exit code is 0 for the first two. After `database_wait_interrupted` it is 130 for Ctrl+C or 143 for `SIGTERM`, and the result is still printed and written to the `--env` file. If that file can't be written, the exit code is 1.
+
+To skip the wait, pass `--no-wait` or set `CREATE_DB_WAIT_MS=0` in the environment. The JSON output then has neither field. To change the 30-second limit, set `CREATE_DB_WAIT_MS` to another number of milliseconds, up to 300000 (5 minutes).
 
 ## Regions
 

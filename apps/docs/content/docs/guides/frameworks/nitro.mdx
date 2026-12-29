@@ -78,7 +78,9 @@ It keeps the `"extends": "nitro/tsconfig"` line in your `tsconfig.json` and adds
 
 ## 3. Create a Prisma Postgres database
 
-Create a database for development. The `--env` flag writes its connection string to `.env` as `DATABASE_URL`, which both the CLI and the app read:
+Create a database for local development. The CLI and the app both read `DATABASE_URL` from `.env`.
+
+Use this command only if the project has no `.env` file. Keep the new file out of version control. To protect an existing `.env`, use `--env <path>` with a new private file outside your repository instead.
 
 ```npm
 npx create-db@latest --env .env
@@ -88,7 +90,9 @@ npx create-db@latest --env .env
 Wrote DATABASE_URL, DATABASE_URL_POOLED, CLAIM_URL and DATABASE_EXPIRES_AT to .env
 ```
 
-The database is deleted after 72 hours unless you open the `CLAIM_URL` from `.env` and claim it with your Prisma account. To use a database you created in the [Prisma Console](https://console.prisma.io), or any empty PostgreSQL database, set `DATABASE_URL` in `.env` to its connection string instead. The Nitro scaffold already lists `.env` in `.gitignore`, so the password stays out of version control.
+If you saved the result separately, check the project's `.env` before copying `DATABASE_URL` from the new file. Replace a URL that's already there only if you intend to switch databases.
+
+The database is deleted after 72 hours unless you open `CLAIM_URL` from the file you chose and claim it with your Prisma account. To use a database you created in the [Prisma Console](https://console.prisma.io), or any empty PostgreSQL database, set `DATABASE_URL` in `.env` to its connection string instead. The Nitro scaffold already lists `.env` in `.gitignore`, so the password stays out of version control.
 
 ## 4. Define a model and create the table
 
@@ -492,7 +496,7 @@ Create a Nitro app that stores users in Prisma Postgres through Prisma ORM, and 
 
 1. Scaffold: `npx nitro@latest create my-app`, then `cd my-app`.
 2. Add Prisma ORM: `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `npx prisma@latest init` so the Prisma agent skills are installed, and use them.
-3. Get a database: use the connection string I give you as `DATABASE_URL` in `.env`, or run `npx create-db@latest --env .env` and show me the claim URL and exact deletion time from the command output.
+3. If `.env` already sets `DATABASE_URL`, ask me to confirm the target before continuing. Otherwise use the connection string I give you or run `npx create-db@latest`. Save the direct connection string as `DATABASE_URL` in `.env` and keep the file out of version control. If you created the database, show me the claim URL and exact deletion time without sharing the connection string.
 4. Replace the models in `src/prisma/contract.prisma` with the `User` model from the guide, keeping the `// use prisma-8` first line and the `capabilities` block, in which you change `+postgres18` to `+postgres17` because Prisma Postgres runs PostgreSQL 17. Run `npx prisma contract emit`, then `npx prisma db init`.
 5. Add `server/api/users.get.ts` and `server/api/users.post.ts` exactly as the guide shows. Nitro 3 has no auto-imports: import `defineHandler` from "nitro" and `db` from "../../src/prisma/db.ts".
 6. Verify with `npx nitro fetch /api/users -X POST --json '{"email":"alice@prisma.io","name":"Alice"}'` and `npx nitro fetch /api/users`. Then run `npm run build` and check that `node .output/server/index.mjs`, started from the project root, serves `/api/users`.

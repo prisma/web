@@ -351,9 +351,31 @@ Note that `rm` deletes the instance's stored data along with the leftover lock.
 
 ## Known limitations
 
-### One shared session
+### One transaction at a time
 
-Every client of the local Prisma Postgres database server shares one database session. So your app's queries wait while another tool, such as a migration, holds a transaction open, and two clients that create a prepared statement with the same name collide. This is enough for most local development and testing.
+Each connection to the local database has its own prepared statements and settings, but queries and transactions from all connections take turns. While one connection has a transaction open, the others wait. The main differences from a hosted database are:
+
+- **A waiting query can fail with code `55P03`.** This happens when another connection leaves a transaction or query unused for 4 seconds. The query that fails did not run, and it is usually not the one at fault. Look for the transaction or query that is still open:
+  - Code inside a transaction waits for a query on another connection: run that query on the transaction's own connection, for example with `tx` instead of `prisma`.
+  - Code pauses while it reads a cursor: finish reading, and end the transaction if there is one, before you run the other query.
+  - A transaction was never committed or rolled back, for example after an error or in a database tool: end it.
+  - A transaction is only slow, for example because it calls an external API between two queries: your code is correct, so don't change it. Run that test on a hosted database, or with a faster stand-in for the API.
+- **Your client's time limits keep running while it waits.** For example, Prisma Client waits 2 seconds for a transaction to start, then fails with `P2028`. If a test starts many transactions at once, raise [`maxWait`](/orm/v7/prisma-client/queries/transactions#interactive-transactions) for that test.
+- **Some race conditions can't happen.** For example, two transactions both read that one place is left, and both book it. This needs two open transactions, so a passing test doesn't show that your code is free of it. `SKIP LOCKED`, `NOWAIT` and `lock_timeout` have no effect either, because no transaction meets another's locks. Run these tests on a hosted database, such as a temporary one from [`npx create-db`](/postgres/npx-create-db).
+- **Temporary tables and session advisory locks are shared.** Every connection sees the same temporary tables, and one connection can take an advisory lock that another holds.
+- **The local database runs PostgreSQL 19, and hosted Prisma Postgres runs PostgreSQL 17.** SQL that is new in PostgreSQL 18 or 19, such as `uuidv7()`, works locally but fails on the hosted database, for example when a migration runs there.
+
+The [`@prisma/dev` README](https://www.npmjs.com/package/@prisma/dev#connections-and-transactions) lists more differences, including exceptions for statements made with SQL `PREPARE` and for custom settings.
+
+`npx prisma@7 dev` works this way from version 0.17.1 of its package `@prisma/cli-dev`, the first with `@prisma/dev` 0.27.1. To see which version you have, run:
+
+```npm
+npx prisma@7 dev --version
+```
+
+It updates itself once a day, but a running server keeps its version until you stop it and start it again. If you [start the server from code](#manage-local-prisma-postgres-programmatically), you need `@prisma/dev` 0.27.1 or later. Run `npm ls @prisma/dev` and check the copy listed directly under your project.
+
+The local databases that `prisma dev` starts for a [Prisma Composer](/composer/local-development) app are still on an earlier version: their connections share prepared statements and settings, and they run PostgreSQL 17.
 
 ### No HTTPS connections
 
