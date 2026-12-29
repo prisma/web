@@ -13,24 +13,22 @@ share:
   active: true
   content: "Look at this page: "
 ---
-The Prisma Postgres integration for Vercel can create a new, empty [preview database](https://www.prisma.io/docs/guides/postgres/vercel#preview-databases) for each Git branch you deploy as a preview. Without one, previews use the same database as production by default.
+The Prisma Postgres integration for Vercel can now create a new, empty [preview database](https://www.prisma.io/docs/guides/postgres/vercel#preview-databases) for each Git branch you deploy as a preview. Later deployments of the same branch reuse that database while it exists. By default, previews share the production database.
 
 ## Turn on preview databases
 
 1. In Vercel, open your project's connection to Prisma Postgres and select **Create Preview Database**. It is off by default.
-2. Delete any `DATABASE_URL_POOLED` you added to the Preview environment yourself, and any Preview value that points at production. Those values can keep a preview on the production database. Check that your app and your migrations both read the connection string the integration sets.
-3. Put a migration step in front of your project's build command, so preview builds create the tables. With Prisma ORM 7, use `prisma migrate deploy` instead of `prisma db migrate`. With another client, use its migration command.
+2. Remove any `DATABASE_URL_POOLED` you added to Preview yourself and any manual Preview overrides that point to production, including branch-specific values. Leave integration-managed variables alone.
+3. Select **Enable access to System Environment Variables**. Before you run migrations, verify that both the app and the migration configuration use the preview database. If you can't confirm both, stop.
+4. Add the migration step before your project's build command. With Prisma ORM 7, replace `prisma db migrate` with `prisma migrate deploy`. With another client, use its migration command.
 
 ```bash title="Build command for Next.js with Prisma ORM 8"
 if [ "$VERCEL_ENV" = "preview" ] && [ "$VERCEL_TARGET_ENV" = "preview" ]; then prisma db migrate; fi && next build
 ```
 
-Production builds and Vercel custom environments skip the migration. Run production migrations outside Vercel's build, [before you deploy](https://www.prisma.io/docs/guides/deployment/vercel). The command reads two variables that Vercel sets, so keep **Automatically expose System Environment Variables** on in the project's environment variable settings.
-
-The next preview deployment of a branch gets its database, and later previews of that branch reuse it.
+Redeploy the branch to apply the changes. Only standard Preview builds run the migration. Production builds and custom environments skip it, as do builds missing either variable. Run production migrations outside Vercel's build, [before you deploy](https://www.prisma.io/docs/guides/deployment/vercel).
 
 ## Cleanup and limits
 
-- A preview database is deleted, with its data, when you delete the branch's last preview deployment. The [Vercel guide](https://www.prisma.io/docs/guides/postgres/vercel#preview-databases) lists the other cases.
-- Preview databases are available on every plan, Free included, at the plan's normal usage pricing.
-- Each one counts toward your workspace's database limit, which is 50 on Free. At the limit, the preview deployment fails.
+- Save any test data you need, then delete the branch's remaining preview deployments in Vercel. Deleting the last one removes the database unless the branch is pinned, has a live Prisma Compute app or still serves another deployment. Prisma may also remove inactive preview databases.
+- Preview databases are available on every plan at its normal rates. Each counts toward your workspace's database limit (50 on Free). At the limit, deployments that need a new database fail.
