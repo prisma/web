@@ -14,7 +14,7 @@ In the [Prisma Console](https://console.prisma.io), open your project's **Settin
 
 ## 2. Add the workflow
 
-This example runs your Prisma ORM 8 migrations on every push to `main`:
+This example runs your Prisma ORM 8 migrations on every push to `main`. It uses npm with a committed `package-lock.json`. For another package manager, change the install steps.
 
 ```yaml title=".github/workflows/migrate.yml"
 name: Migrate
@@ -44,13 +44,14 @@ jobs:
           DATABASE_URL: ${{ steps.login.outputs.database-url }}
 ```
 
-To run something else, change the command in the last step. Only steps with that `env` block can read the connection string. For `psql`, use `"$DATABASE_URL&sslrootcert=system"`.
+To run something else, change the command in the last step. For `psql`, use `"$DATABASE_URL&sslrootcert=system"`.
 
 ## Good to know
 
 - **Branches:** a push to `main` connects to the database on your project's `main` branch. For another Git branch, your project needs a branch with the same name and a database on it.
 - **Events:** login works for `push` and `schedule`. It doesn't work for pull requests or manual runs.
 - **Time limit:** connect within 5 minutes of the login step. Connections that are already open keep working.
+- **Trusted steps:** every step in this job can log in to the database, so use only actions you trust in it.
 - **Access:** anyone who can push to `main` can change the `main` database, so protect that branch in GitHub. If you also [deploy from your own GitHub Actions workflow](/compute/deploy-on-push#build-in-your-own-github-actions-instead), a push to any branch can reach every database in the project.
 
 ## If the login fails
