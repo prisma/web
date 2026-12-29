@@ -38,10 +38,13 @@ jobs:
       - run: npm ci
 
       - uses: prisma/cloud-deploy-action/postgres-login@v1
+        id: login
       - run: npx prisma db migrate --db "$DATABASE_URL"
+        env:
+          DATABASE_URL: ${{ steps.login.outputs.database-url }}
 ```
 
-To run something else, replace the last step. Your command can read the connection string from `DATABASE_URL`. For `psql`, use `"$DATABASE_URL&sslrootcert=system"`.
+To run something else, change the command in the last step. Only steps with that `env` block can read the connection string. For `psql`, use `"$DATABASE_URL&sslrootcert=system"`.
 
 ## Good to know
 
