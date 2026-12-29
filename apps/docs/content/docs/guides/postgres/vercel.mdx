@@ -38,21 +38,25 @@ With it on:
 - Before running migrations, check the resource connected to the project in Vercel. Trace the variable names in your app and migration config to that connection. Check for overrides under **Environment Variables**, including any for the specific branch. If you can't confirm that both use the branch database, stop.
 - After removing overrides, redeploy each affected branch and verify the replacement. [Existing deployments keep their old values](https://vercel.com/docs/environment-variables). Retire older previews that should no longer reach production. Keep the replacement in place when you remove old deployments.
 - Production and its database are not touched. No production data is copied into a preview database.
-- The preview build creates your tables: it applies your committed migrations before `next build`. Vercel runs one build command for production and previews, so run the migrations only on preview builds. With Prisma ORM, set the project's build command to:
+- Apply your committed migrations before `next build` to create the tables in the preview database. For Next.js with Prisma ORM 8, use this build command in Vercel.
 
   ```bash
-  if [ "$VERCEL_ENV" = "preview" ]; then prisma db migrate; fi && next build
+  if [ "$VERCEL_ENV" = "preview" ] && [ "$VERCEL_TARGET_ENV" = "preview" ]; then prisma db migrate; fi && next build
   ```
 
-  With Prisma ORM 7, use `prisma migrate deploy` in place of `prisma db migrate`. With Drizzle, Kysely or another client, run that tool's migration command under the same condition. The condition reads `VERCEL_ENV`, which Vercel sets in the build when **Automatically expose System Environment Variables** is on in the project's environment variable settings; check that it is, or the migrations never run. Production builds skip the step, so keep applying production migrations outside Vercel's build, as [Deploy to Vercel](/guides/deployment/vercel) shows. A failed preview build leaves production and its database as they were, but migrations it already applied stay in the branch's preview database, which earlier previews of that branch also use.
+  With Prisma ORM 7, use `prisma migrate deploy` in place of `prisma db migrate`. With Drizzle, Kysely or another client, run that tool's migration command under the same condition.
 
-  Vercel can set `VERCEL_ENV` to `preview` in [custom environments](https://vercel.com/docs/environment-variables/system-environment-variables#VERCEL_TARGET_ENV) too. If you use them, replace the condition with `[ "$VERCEL_ENV" = "preview" ] && [ "$VERCEL_TARGET_ENV" = "preview" ]` to run migrations only in the standard Preview environment.
+  Select **Enable access to System Environment Variables** in your Vercel project. The build checks both `VERCEL_ENV` and [`VERCEL_TARGET_ENV`](https://vercel.com/docs/environment-variables/system-environment-variables#VERCEL_TARGET_ENV) because `VERCEL_ENV` can be `preview` in custom environments too. Only standard Preview builds run migrations. If either variable is missing, the migration step is skipped.
+
+  Run production migrations outside Vercel's build, as [Deploy to Vercel](/guides/deployment/vercel) shows. A failed preview build leaves production and its database as they were, but migrations it already applied stay in the branch's preview database, which earlier previews of that branch also use.
 
 - To give previews test data, run your seed command after the migrations, inside the same condition. The seed runs on every preview build, so write it to skip rows that already exist.
 
-- A preview database is deleted, with its data, when you delete the only remaining preview deployment for that branch or after 7 days without a deployment of that branch. It is also deleted when you delete the Prisma Postgres resource in Vercel.
+- When you're done testing, save any data you need elsewhere and [delete the branch's remaining preview deployments in Vercel](https://vercel.com/docs/deployments/managing-deployments#delete-a-deployment). Deleting the last preview deployment removes the preview database and its data. Prisma skips this cleanup if the branch is pinned, has a live Prisma Compute app or still serves another deployment.
 
-Preview databases are available on every plan, Free included, and use the plan's normal usage pricing. Each one counts toward your workspace's database limit (50 databases on Free). When the limit is reached, the preview deployment fails.
+Prisma may also remove inactive preview databases. Deleting the Prisma Postgres resource in Vercel deletes all its preview databases along with the main database.
+
+Preview databases are available on every plan, Free included, and use the plan's normal usage pricing. Each one counts toward your workspace's database limit (50 databases on Free). At the limit, a preview deployment that needs a new database fails.
 
 Without preview databases, preview deployments use the database connected to the Preview environment, which by default is the same database as production. If your previews don't deploy on Vercel, the [GitHub Actions workflow](/guides/postgres/github-actions-preview-databases) creates a new database for each pull request and deletes it when the pull request closes.
 

@@ -84,10 +84,10 @@ Do not run `db migrate` against your production database in Vercel's build comma
 Previews that use [preview databases](/guides/postgres/vercel#preview-databases) from the Prisma Postgres integration are the exception. Each Git branch Vercel deploys as a preview gets its own new, empty database, so the preview build applies the migrations to that database before `next build`. Gate the step on Vercel's environment so production builds keep the rule above:
 
 ```bash
-if [ "$VERCEL_ENV" = "preview" ]; then prisma db migrate; fi && next build
+if [ "$VERCEL_ENV" = "preview" ] && [ "$VERCEL_TARGET_ENV" = "preview" ]; then prisma db migrate; fi && next build
 ```
 
-The condition reads `VERCEL_ENV`, which Vercel sets in the build when **Automatically expose System Environment Variables** is on in the project's environment variable settings; check that it is, or the migrations never run. A failed preview build leaves production and its database as they were, but migrations it already applied stay in the branch's preview database, which earlier previews of that branch also use.
+Select **Enable access to System Environment Variables** in your Vercel project. The build checks both `VERCEL_ENV` and [`VERCEL_TARGET_ENV`](https://vercel.com/docs/environment-variables/system-environment-variables#VERCEL_TARGET_ENV) because `VERCEL_ENV` can be `preview` in custom environments too. Only standard Preview builds run migrations. If either variable is missing, the migration step is skipped. A failed preview build leaves production and its database as they were, but migrations it already applied stay in the branch's preview database, which earlier previews of that branch also use.
 
 ## 3. Create the Vercel project and set the connection string
 
