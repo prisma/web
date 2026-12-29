@@ -93,13 +93,17 @@ Current docs: https://www.prisma.io/docs/postgres.md.
 
 If your project already has a `prisma/schema.prisma` file for PostgreSQL (Prisma ORM 7 or earlier), skip the quickstarts and apply your schema to a new database. These steps create the tables, not the rows: to bring existing data from another PostgreSQL database, local or hosted, follow [Import from PostgreSQL](/prisma-postgres/import-from-existing-database-postgresql) instead. Install the project's dependencies first, so `npx prisma` runs the project's Prisma CLI. If `package.json` lists `@prisma/client` but not `prisma`, add `prisma` as a dev dependency at the same version as `@prisma/client`.
 
-1. Create the database and write its connection string to `.env`. `create-db` needs Node.js 20.12 or later; on an older Node.js, create the database in the [Console](https://console.prisma.io) and copy its direct connection string into `.env` instead.
+1. Create the database. The command needs Node.js 20.12 or later. On older versions, create the database in the [Console](https://console.prisma.io) instead.
 
    ```npm
-   npx create-db@latest --env .env
+   npx create-db@latest
    ```
 
-   `--env .env` writes `DATABASE_URL`, `DATABASE_URL_POOLED`, `CLAIM_URL` and `DATABASE_EXPIRES_AT` (the UTC deletion time) to `.env`. If the file already has any of these lines, the new value replaces the old one, so `.env` points at the new database and its `CLAIM_URL` is the link to claim that database. In a Prisma ORM 6 project, also remove `DATABASE_URL` from `prisma/.env` if that file sets it: Prisma ORM 6 stops with an error when both files set the same variable. `DATABASE_URL` uses the direct host, `db.prisma.io`, which is the one migrations need. `DATABASE_URL_POOLED` uses `pooled.db.prisma.io`, for app traffic.
+   Save the claim link and deletion time from the output. If you don't see a direct connection string (`db.prisma.io`), [claim the database](/postgres/npx-create-db#claiming-your-database) and copy the direct string from the Console.
+
+   Check which database `DATABASE_URL` points to before you run migrations. With Prisma ORM 6, check both `.env` and `prisma/.env` for an old URL. Keep `DATABASE_URL` in one file because duplicate definitions can cause a conflict.
+
+   If you intend to use the new database, set `DATABASE_URL` to the new direct connection string in `.env`. Keep the file out of version control.
 
 2. Point the Prisma CLI at the new database before you run a migration:
    - If the config or the schema's `datasource` block reads another variable for migrations, such as `DIRECT_URL`, set it to the same connection string.
@@ -116,7 +120,7 @@ If your project already has a `prisma/schema.prisma` file for PostgreSQL (Prisma
 
 Before the database serves production traffic:
 
-- Open `CLAIM_URL` and claim the database with a free Prisma account. Unclaimed databases are deleted after 72 hours.
+- If you used `create-db`, open the claim link and claim the database with a free Prisma account. Unclaimed databases are deleted after 72 hours.
 - Give the app the pooled connection string in `DATABASE_URL`, and put the direct one in a separate variable, such as `DIRECT_URL`, that the Prisma CLI reads for migrations. Migrations through the pooler can fail with lock or prepared-statement errors ([Recommended setups](/postgres/database/connecting-to-your-database#recommended-setups)).
 - Pick a plan with backups: daily backups are kept for 7 days on Starter and Pro and for 30 days on Business. The Free plan has no daily backups, and its [point-in-time recovery](/postgres/database/point-in-time-recovery) reaches back 12 hours.
 

@@ -6,7 +6,7 @@ format: "code-first"
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-12-09"
-updatedAt: "2026-12-11"
+updatedAt: "2026-12-29"
 readingTime: "3 min read"
 faq:
   - question: "Is there a NestJS starter with the database already wired in?"
@@ -35,12 +35,12 @@ We make Prisma Postgres. Neon and Supabase details below were checked on Decembe
 ## Database and one injectable pool
 
 ```bash
-npx create-db@latest --env .env
+npx create-db@latest
 npm install pg @nestjs/config
 npm install -D @types/pg
 ```
 
-`--env .env` writes `DATABASE_URL` to a new `.env`. For app traffic, change its host to `pooled.db.prisma.io`.
+Set `DATABASE_URL` to the pooled connection string in the NestJS server's environment. For local development, `ConfigModule.forRoot()` reads `.env`. Keep it out of version control and check for an existing `DATABASE_URL` before adding one. Keep the direct string for migrations.
 
 ```ts title="src/db.module.ts"
 import { Global, Inject, Module, OnApplicationShutdown } from "@nestjs/common";
