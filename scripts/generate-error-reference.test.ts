@@ -226,6 +226,7 @@ for (const [name, text] of [
   ["an indented fence", "- One\n\n  ```md\n  One.[^POS-35120]\n\n  [^POS-35120]: note\n  ```"],
   ["a fence with a longer end", "```md\nPrisma 8 {a}[^POS-35120]\n````"],
   ["a code span over a line break", "One `x\nPrisma 8 <!-- {a}[^POS-35120]` two."],
+  ["a code span after an escaped backslash", "One \\\\`Prisma 8 {a}[^POS-35120]` two."],
   ["a footnote with another label", "One.[^1] Two.[^pos-1] Three.[^P-1]\n\n[^1]: note"],
   ["an escaped mark", "One.\\[^POS-35120]"],
 ]) {
@@ -240,6 +241,13 @@ for (const [start, end] of [
 ]) {
   test(`text after a fence from ${JSON.stringify(start)} to ${JSON.stringify(end)} is checked`, () => {
     const text = `${start}md\nx\n${end}\n\n{a}\n\n\`\`\`md\nx\n\`\`\``;
+    assert.throws(() => generate(`### PSL.FAILED\n\n${text}`), /MDX-unsafe text/);
+  });
+}
+
+for (const line of ["___", "==="]) {
+  test(`a line ${line} ends a code span, so that the text after it is checked`, () => {
+    const text = `One \`x\n${line}\n{a}\ntwo\`.`;
     assert.throws(() => generate(`### PSL.FAILED\n\n${text}`), /MDX-unsafe text/);
   });
 }

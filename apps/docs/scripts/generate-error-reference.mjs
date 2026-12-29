@@ -87,9 +87,11 @@ function applyOrmNamingStandard(body) {
 // displayed.
 const FENCED_CODE =
   /^[^\S\n]*((`|~)\2{2,})(?!\2)(?!(?<=`)[^\n]*`)[^\n]*\n(?:[^\n]*\n)*?[^\S\n]*\1\2*[^\S\n]*$/;
-const NEW_BLOCK = /\n[^\S\n]*(?:\n|#|[-*+>|]|\d+[.)]|`{3}|~{3})/;
+// Every line that could begin a block ends a span here, even if it doesn't in
+// MDX. Code taken for prose is checked, but prose taken for code isn't.
+const NEW_BLOCK = /\n[^\S\n]*(?:\n|[-#*+>|_=<]|\d+[.)]|`{3}|~{3})/;
 const CODE_SPAN = new RegExp(
-  `(?<![\\\\\`])(\`+)(?!\`)(?:(?!${NEW_BLOCK.source})[\\s\\S])*?(?<!\`)\\3(?!\`)`,
+  `(?<!(?<!\\\\)(?:\\\\\\\\)*\\\\)(?<!\`)(\`+)(?!\`)(?:(?!${NEW_BLOCK.source})[\\s\\S])*?(?<!\`)\\3(?!\`)`,
 );
 const CODE_SEGMENT = new RegExp(`${FENCED_CODE.source}|${CODE_SPAN.source}`, "gm");
 
