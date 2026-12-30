@@ -74,7 +74,7 @@ pnpm types:check       # Type check all packages
 pnpm lint:links        # Validate internal links in docs (runs in apps/docs)
 ```
 
-Pre-commit hook runs `pnpm check` via lefthook.
+Run `pnpm check` manually before committing; there is currently no pre-commit hook or CI job that runs it.
 
 ## Packages
 
