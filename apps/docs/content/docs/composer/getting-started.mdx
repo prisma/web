@@ -19,7 +19,7 @@ Composer is optional for deploying to Prisma Compute. A single-service app deplo
 Add the Composer skill first, even if you plan to write every line yourself. It ships inside the `@prisma/composer` package, and one command, run after step 1 installs the packages, copies it into the directories your agent reads and stops the agent from inventing an API that does not exist:
 
 ```npm
-npx prisma@latest init
+npx prisma init
 ```
 
 `init` also adds a `postinstall` hook that keeps the skill matching the installed version; see [`skills`](/cli/skills).
@@ -38,16 +38,30 @@ You do not need a Prisma account for this page. Local runs never talk to the pla
 
 ## 1. Set up the project
 
-Create a directory and install the two Composer packages, plus [arktype](https://arktype.io) for the contract schemas. Install version 2 of arktype, because Composer does not support version 3 yet:
+Create a directory, and in it a `package.json` with `"type": "module"`:
 
 ```npm
 npm init -y
 npm pkg set type=module
-npm install @prisma/composer @prisma/composer-prisma-cloud arktype@2
-npm install -D typescript @types/bun prisma
 ```
 
 `"type": "module"` tells Node that your `.ts` files are ES modules. Composer loads your entry file and `prisma.config.ts` as ES modules; without the setting, Node still loads them, but every Composer command prints a `MODULE_TYPELESS_PACKAGE_JSON` warning for each file.
+
+If you use pnpm 11 or later, also create this file before you install anything. Skip it with an older pnpm, npm, Yarn or Bun:
+
+```yaml title="pnpm-workspace.yaml"
+allowBuilds:
+  esbuild: false
+```
+
+Some packages run a build script when they are installed. pnpm 11 and later fail an install until you allow or skip each of these scripts. The packages you install next bring `esbuild`, which has a build script but works without it. `false` tells pnpm to skip the script.
+
+Install the two Composer packages, plus [arktype](https://arktype.io) for the contract schemas. Install version 2 of arktype, because Composer does not support version 3 yet:
+
+```npm
+npm install @prisma/composer @prisma/composer-prisma-cloud arktype@2
+npm install -D typescript @types/bun prisma
+```
 
 You do not need to pin `effect` yourself. `@prisma/composer` and `@prisma/composer-prisma-cloud` pin every `effect`-family package their deploy engine needs, so a fresh install resolves a single copy. A conflict only appears when something in your dependency tree, your own `effect` pin or another dependency's, hoists a different `effect` where the deploy engine resolves it. `prisma dev` and `prisma deploy` then fail; see [When dev or deploy fails on an effect version conflict](/composer/deploying#when-dev-or-deploy-fails-on-an-effect-version-conflict).
 

@@ -46,6 +46,7 @@ const cases: [npm: string, vlt: string][] = [
   ["npx cowsay 'a - b' --eyes oo", "vlx cowsay 'a - b' -- --eyes oo"],
   // Other commands are left alone.
   ["docker compose up -d", "docker compose up -d"],
+  ["deno install npm:prisma@prev", "deno install npm:prisma@prev"],
 ];
 
 for (const [npm, vlt] of cases) {
