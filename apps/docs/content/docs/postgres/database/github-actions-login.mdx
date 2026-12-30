@@ -1,0 +1,63 @@
+---
+title: Log in from GitHub Actions
+description: Run migrations and other GitHub Actions jobs against Prisma Postgres without storing a database password in GitHub.
+url: /postgres/database/github-actions-login
+metaTitle: Log in to Prisma Postgres from GitHub Actions without a password
+metaDescription: Use GitHub Actions OIDC tokens to run Prisma ORM 8 migrations and other jobs against Prisma Postgres, without a database password in your GitHub secrets.
+---
+
+Run migrations and scripts against Prisma Postgres from GitHub Actions without saving a database password in GitHub. The job logs in with a short-lived GitHub OIDC token instead.
+
+## 1. Turn on login
+
+In the [Prisma Console](https://console.prisma.io), open your project's **Settings**. Under **GitHub Actions database login**, select your repository and click **Connect and enable login**. You need the Admin role in the workspace.
+
+## 2. Add the workflow
+
+This example runs your Prisma ORM 8 migrations on every push to `main`. It uses npm with a committed `package-lock.json`. For another package manager, change the install steps.
+
+```yaml title=".github/workflows/migrate.yml"
+name: Migrate
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write # Required for the login
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+
+      - uses: prisma/cloud-deploy-action/postgres-login@v1
+        id: login
+      - run: npx prisma db migrate --db "$DATABASE_URL"
+        env:
+          DATABASE_URL: ${{ steps.login.outputs.database-url }}
+```
+
+To run something else, change the command in the last step. For `psql`, use `"$DATABASE_URL&sslrootcert=system"`.
+
+## Good to know
+
+- **Branches:** a push to `main` connects to the database on your project's `main` branch. For another Git branch, your project needs a branch with the same name and a database on it.
+- **Events:** login works for `push` and `schedule`. It doesn't work for pull requests or manual runs.
+- **Time limit:** connect within 5 minutes of the login step. Connections that are already open keep working.
+- **Trusted steps:** every step in this job can log in to the database, so use only actions you trust in it.
+- **Access:** anyone who can push to `main` can change the `main` database, so protect that branch in GitHub. If you also [deploy from your own GitHub Actions workflow](/compute/deploy-on-push#build-in-your-own-github-actions-instead), a push to any branch can reach every database in the project.
+
+## If the login fails
+
+| Error | What to do |
+| --- | --- |
+| ``Add `id-token: write` to the permissions of this job`` | Add it as shown in the example. |
+| `Invalid GitHub Actions token` | Check that login is on in **Settings**, and that the matching project branch has exactly one database. |
+| `token expired` | Move the login step right before the step that connects. |
