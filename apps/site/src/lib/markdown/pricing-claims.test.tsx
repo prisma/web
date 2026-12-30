@@ -166,11 +166,12 @@ test("the Buckets rows match between the plan table and its Markdown, with the b
   assert.ok(buckets);
   assert.deepEqual(specRow("Buckets", "Storage included")?.values, Array(4).fill("10 GiB"));
 
-  const markdown = renderPricingMarkdown();
+  // Only the Buckets section: Prisma Postgres has an identical "Data transfer" row.
+  const section = renderPricingMarkdown().split("### Buckets\n")[1]?.split("\n### ")[0] ?? "";
   for (const row of buckets.rows) {
-    assert.ok(markdown.includes(`| ${row.label} | ${row.values.join(" | ")} |`), row.label);
+    assert.ok(section.includes(`| ${row.label} | ${row.values.join(" | ")} |`), row.label);
   }
-  assert.ok(markdown.includes(BUCKETS_BILLING_NOTE));
+  assert.ok(section.includes(BUCKETS_BILLING_NOTE));
   assert.match(BUCKETS_BILLING_NOTE, /1 February 2027/);
 });
 
