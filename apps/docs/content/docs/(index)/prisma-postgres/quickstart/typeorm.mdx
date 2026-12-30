@@ -57,7 +57,7 @@ npm install dotenv
 Create a Prisma Postgres database with the `create-db` CLI tool:
 
 ```npm
-npx create-db
+npx create-db@latest
 ```
 
 Then the CLI tool should output:
@@ -68,31 +68,33 @@ Then the CLI tool should output:
 ◇  Database created successfully!
 │
 │
-│
 ●  Database Connection
-│
 │
 │
 │    Connection String:
 │
-│    postgresql://hostname:password@db.prisma.io:5432/postgres?sslmode=require
+│    postgres://<username>:<password>@db.prisma.io:5432/postgres?sslmode=require
 │
+│
+│    Pooled (use in your app):
+│
+│    postgres://<username>:<password>@pooled.db.prisma.io:5432/postgres?sslmode=require
 │
 │
 ◆  Claim Your Database
 │
 │    Keep your database for free:
 │
-│    https://create-db.prisma.io/claim?projectID=PROJECT_ID&utm_source=create-db&utm_medium=cli&utm_content=default
+│    https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli&utm_content=default
 │
-│    Database will be deleted on 12/20/2026, 7:23:15 AM UTC if not claimed.
+│    Database will be deleted on 2026-10-15T08:45:00Z (in 72 h) if not claimed.
 │
 │    Deploying or sharing an app with it? Claim it first: an unclaimed database is deleted and the app stops working.
 │
 └  Done!
 ```
 
-Create a `.env` file and add the connection string from the output:
+Create a `.env` file and add the first connection string from the output, the direct one:
 
 ```text title=".env"
 DATABASE_URL="postgresql://hostname:password@db.prisma.io:5432/postgres?sslmode=require"
@@ -107,6 +109,8 @@ DATABASE_URL="postgresql://hostname:password@db.prisma.io:5432/postgres?sslmode=
 The database created is temporary and will be deleted in 72 hours unless claimed. Claiming moves the database into your [Prisma Data Platform](https://console.prisma.io) account. Visit the claim URL from the output to keep your database.
 
 :::note
+
+If a coding agent creates the database for you, have it run `npx create-db@latest --json` and follow the `finalStep` in the output, including any question for you.
 
 To learn more about the `create-db` CLI tool, see the [create-db documentation](/postgres/npx-create-db).
 

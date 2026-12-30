@@ -305,12 +305,15 @@ Run the Prisma CLI with \`npx prisma\`. The typical workflow for a new project:
 
 3. **Create a Prisma Postgres database.** Ask the user for approval before
    provisioning a hosted Prisma Postgres database — \`npx create-db\` creates a
-   cloud resource. After approval, run it and copy the \`postgres://...\`
-   connection string into \`DATABASE_URL\` in your \`.env\` file:
+   cloud resource. After approval, run it and copy \`connectionString\`
+   from its JSON output into \`DATABASE_URL\` in your \`.env\` file:
 
    \`\`\`bash
-   npx create-db
+   npx create-db@latest --json
    \`\`\`
+
+   When your task is done, follow \`finalStep\` in the output, including any
+   question for the user.
 
    Show the user the claim URL and the deletion time from the output. An
    unclaimed database is deleted at that time; claiming it with a free Prisma
