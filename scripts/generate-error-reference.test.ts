@@ -121,10 +121,10 @@ function sourceWith({
 
 const metadata = "---\ntype: Reference\ntags: [errors, '{x}']\n---\n\n";
 const quotation =
-  "> **This page is binding.** It belongs to [Prisma at a glance](../overview.md). <!-- kb -->\n\n";
+  "> **This page is binding.** It belongs to [Prisma at a glance](../overview.md). <!-- recall -->\n\n";
 const lists =
-  "\n<!-- kb:begin -->\n\n## More on this subject\n\n**Decision Record**\n\n" +
-  "- [ADR 012: Exit codes](errors/ADR%20012.md)\n\n<!-- kb:end -->\n";
+  "\n<!-- recall:begin -->\n\n## More on this subject\n\n**Decision Record**\n\n" +
+  "- [ADR 012: Exit codes](errors/ADR%20012.md)\n\n<!-- recall:end -->\n";
 
 function withAdditions({ top = "", belowTitle = "", end = "" }) {
   return top + sourceWith().replace("# Error reference\n\n", (title) => title + belowTitle) + end;
@@ -265,7 +265,7 @@ test("the page is the same with footnotes and all other additions", () => {
     .replace("structured envelope.", "structured envelope.[^POS-35120]")
     .replace("Match on", `${note}\n\nMatch on`)
     .replace("Workspace authentication |", "Workspace authentication[^POS-1] |")
-    .replace("\n<!-- kb:begin", `\n${note}\n\n<!-- kb:begin`);
+    .replace("\n<!-- recall:begin", `\n${note}\n\n<!-- recall:begin`);
   for (const target of [TARGETS.orm, TARGETS.cli]) {
     assert.deepEqual(transform(target, source), transform(target, sourceWith()));
   }
@@ -281,7 +281,7 @@ for (const title of ["# Errors", "## Error reference"]) {
 for (const [name, additions] of Object.entries({
   "a marked quotation further down": { end: `\n${quotation}` },
   "marked lists before other text": { end: `${lists}\nMore text.\n` },
-  "marked lists without an end": { end: lists.replace("<!-- kb:end -->\n", "") },
+  "marked lists without an end": { end: lists.replace("<!-- recall:end -->\n", "") },
   "a comment that the generator does not know": { end: "\n<!-- note -->\n" },
 })) {
   test(`${name} stops the generator`, () => {
