@@ -115,14 +115,15 @@ After a run that succeeded, `create-db` creates another database. After a run th
 
 For this, the command saves a random key in your cache folder before it creates the database, and deletes it when the run succeeds. If it can't save the key, running the command again creates another database.
 
-If your sandbox loses the cache folder between runs, pass a key yourself. The same key can give you the same database again, also after a run that succeeded. Run the first line once:
+If your sandbox loses the cache folder between runs, pass a key yourself. The same key can give you the same database again, also after a run that succeeded. Run the first two lines once:
 
 ```bash
+echo ".create-db-key" >> .gitignore
 (umask 077; uuidgen > .create-db-key)
 CREATE_DB_IDEMPOTENCY_KEY="$(cat .create-db-key)" npx create-db@latest --region us-east-1
 ```
 
-Treat the key like a password, because whoever has it can get a connection string for the database. Keep the file out of git and the key out of logs. Always use the output of `uuidgen`, and pass the same `--region` and `--ttl` each time. Set the variable in the environment, because `create-db` doesn't read it from `.env`.
+Treat the key like a password, because whoever has it can get a connection string for the database. Never commit the file, and keep the key out of logs. Always use the output of `uuidgen`, and pass the same `--region` and `--ttl` each time. Set the variable in the environment, because `create-db` doesn't read it from `.env`. `--idempotency-key <uuid>` does the same, but other users of the machine can see the key in the running command.
 
 ## Regions
 
