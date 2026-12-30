@@ -73,11 +73,15 @@ These are the core commands for a new TypeScript project (copied from the Prisma
    npx prisma init --output ../generated/prisma
    \`\`\`
 
-4. **Provision a Prisma Postgres database.** Ask the user for approval before provisioning a hosted Prisma Postgres database — \`npx create-db\` creates a cloud resource. After approval, run it and replace \`DATABASE_URL\` in \`.env\` with the \`postgres://...\` connection string from the CLI output. It needs no account and no credit card:
+4. **Provision a Prisma Postgres database.** Ask the user for approval before provisioning a hosted Prisma Postgres database — \`npx create-db\` creates a cloud resource. After approval, run it and replace \`DATABASE_URL\` in \`.env\` with \`connectionString\` from its JSON output. It needs no account and no credit card:
 
    \`\`\`bash
-   npx create-db@latest
+   npx create-db@latest --json
    \`\`\`
+
+   If \`ready\` is \`false\`, the database exists but has not answered yet. Try \`connectionString\` again for up to 30 seconds before you run the migration, and do not create another database.
+
+   When your task is done, follow \`finalStep\` in the output, including any question for the user.
 
    Show the user the claim URL and the deletion time from the output. An unclaimed database is deleted at that time; claiming it with a free Prisma account into a Free workspace keeps it on the Free plan, so they should claim it before then and before they deploy or share the app.
 
