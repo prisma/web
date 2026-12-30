@@ -193,8 +193,10 @@ Without a project ID, `status --json` reads `CLAIM_URL` from the env file. If th
 | `invalid_region` | `false` | Choose a region from `regions` or omit `--region`. |
 | `invalid_ttl` | `false` | Use `30m` or a whole number of hours from `1h` to `72h`. |
 | `interactive_needs_tty` | `false` | Run in a terminal or replace `--interactive` with `--region`. |
-| `service_unreachable` | `true` | Check your connection and [Prisma's status](https://www.prisma-status.com/) before retrying. If the message says that a database may have been created, the answer to the request was lost, and running the command again gives you another database. |
+| `service_unreachable` | `true` | Check your connection and [Prisma's status](https://www.prisma-status.com/) before retrying. If the message says that a database may have been created, the answer to the request was lost. [Run the command again](/postgres/create-db-reference#running-the-command-again) as `hint` says. |
 | `rate_limited` | `true` | Wait for `retryAfterSeconds` if provided, or try again later. |
-| `api_error` | Varies | Check `retryable`. Correct a client error before retrying. A server error may be temporary. |
-| `no_connection_string` | `false` | Do not rerun the command. It would create another database. Use `claimUrl` to claim the existing one and get its connection string in Console. |
+| `api_error` | Varies | Check `retryable` and `hint`. Correct a client error before retrying. A server error may be temporary. |
+| `no_connection_string` | Varies | The database exists. If `retryable` is `true`, [run the command again](/postgres/create-db-reference#running-the-command-again) in the same folder to get the same database with a connection string. If it's `false`, don't: that would create another database. Use `claimUrl` to claim the existing one and get its connection string in Console. |
+| `invalid_idempotency_key` | `false` | Use a version 4 UUID as the key, such as the output of `uuidgen`. |
+| `idempotency_unsupported` | `false` | The create service doesn't support keys. Run the command without one. |
 | `unexpected_error` | `false` | Check the message and [report the error](https://github.com/prisma/create-db/issues) without credentials. |

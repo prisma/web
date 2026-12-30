@@ -45,7 +45,7 @@ The service keeps a record for 90 days, starting with databases claimed or delet
 
 | Flag | Shorthand | Description |
 | --- | --- | --- |
-| `--region <region>` | `-r` | Choose an [AWS region](#regions). By default, `create-db` picks the closest region and falls back to `us-east-1` if the lookup fails. |
+| `--region <region>` | `-r` | Choose an [AWS region](#regions). By default, the create service picks the region closest to where your request comes from, or `us-east-1` if it can't tell. |
 | `--interactive` | `-i` | Run in interactive mode to select a region. |
 | `--json` | `-j` | Output machine-readable JSON. |
 | `--env <file>` | `-e` | Save the [connection strings](#connection-strings), `CLAIM_URL` and `DATABASE_EXPIRES_AT`. Use a new private file outside your repository. The CLI prints the claim URL and deletion time. If the file can't be written, the command stops before it creates a database. |
@@ -55,6 +55,8 @@ The service keeps a record for 90 days, starting with databases claimed or delet
 | `--open` | `-o` | Open the claim URL in your browser. |
 | `--no-wait` | | Return as soon as the database is created, without [waiting](#waiting-for-the-database) until the direct connection works. |
 | `--user-agent <name/version>` | `-u` | Identify the calling tool. The value appears in the claim URL as `utm_source`. Omit personal data and secrets. |
+| `--idempotency-key <uuid>` | | Use [your own key](#running-the-command-again) to get the same database again. |
+| `--no-telemetry` | | Send no analytics events. `DO_NOT_TRACK=1` does the same. |
 | `--help` | `-h` | Display help for the command. |
 
 ## Connection strings
@@ -101,6 +103,26 @@ With `--json`, two fields say whether you can connect:
 Without `--json`, the same warning is one line on stderr. The exit code is 0 for the first three. After `database_wait_interrupted` it is 130 for Ctrl+C or 143 for `SIGTERM`, and the result is still printed and written to the `--env` file. If that file can't be written, the exit code is 1.
 
 To skip the wait, pass `--no-wait` or set `CREATE_DB_WAIT_MS=0` in the environment. The JSON output then has neither field. To change the 30-second limit, set `CREATE_DB_WAIT_MS` to another number of milliseconds, up to 300000 (5 minutes).
+
+## Running the command again
+
+After a run that succeeded, `create-db` creates another database. After a run that failed or was stopped, running it again can give you the same database. This needs create-db 1.12.0 or newer. Run it in the same folder, within an hour of the first run:
+
+- You get the same project, claim URL and deletion time, with a new connection string. The first connection string keeps working.
+- The JSON output has `"reused": true`. Without `--json`, a line on stderr says it.
+- Leave out `--region` and `--ttl`, or pass the same values as before. With other values, you get a new database.
+- If the database was claimed or deleted in the meantime, you get a new one.
+
+For this, the command saves a random key in your cache folder before it creates the database, and deletes it when the run succeeds. If it can't save the key, running the command again creates another database.
+
+If your sandbox loses the cache folder between runs, pass a key yourself. The same key can give you the same database again, also after a run that succeeded. Run the first line once:
+
+```bash
+(umask 077; uuidgen > .create-db-key)
+CREATE_DB_IDEMPOTENCY_KEY="$(cat .create-db-key)" npx create-db@latest --region us-east-1
+```
+
+Treat the key like a password, because whoever has it can get a connection string for the database. Keep the file out of git and the key out of logs. Always use the output of `uuidgen`, and pass the same `--region` and `--ttl` each time. Set the variable in the environment, because `create-db` doesn't read it from `.env`.
 
 ## Regions
 
