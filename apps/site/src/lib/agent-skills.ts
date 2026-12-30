@@ -312,6 +312,10 @@ Run the Prisma CLI with \`npx prisma\`. The typical workflow for a new project:
    npx create-db@latest --json
    \`\`\`
 
+   If \`ready\` is \`false\`, the database exists but has not answered yet. Try
+   \`connectionString\` again for up to 30 seconds before you run the migration,
+   and do not create another database.
+
    When your task is done, follow \`finalStep\` in the output, including any
    question for the user.
 

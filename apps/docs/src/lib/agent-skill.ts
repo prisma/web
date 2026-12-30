@@ -79,6 +79,8 @@ These are the core commands for a new TypeScript project (copied from the Prisma
    npx create-db@latest --json
    \`\`\`
 
+   If \`ready\` is \`false\`, the database exists but has not answered yet. Try \`connectionString\` again for up to 30 seconds before you run the migration, and do not create another database.
+
    When your task is done, follow \`finalStep\` in the output, including any question for the user.
 
    Show the user the claim URL and the deletion time from the output. An unclaimed database is deleted at that time; claiming it with a free Prisma account into a Free workspace keeps it on the Free plan, so they should claim it before then and before they deploy or share the app.
