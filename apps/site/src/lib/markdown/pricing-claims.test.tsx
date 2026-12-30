@@ -26,7 +26,11 @@ import {
   NO_DAILY_BACKUPS,
   PLANS,
 } from "@/components/sections/pricing-plans";
-import { GROUPS, NO_QUERY_CACHE_NOTE } from "@/components/sections/pricing-spec-table";
+import {
+  BUCKETS_BILLING_NOTE,
+  GROUPS,
+  NO_QUERY_CACHE_NOTE,
+} from "@/components/sections/pricing-spec-table";
 import { renderHomeMarkdown } from "@/lib/markdown/home";
 import { renderPricingMarkdown } from "@/lib/markdown/pricing";
 
@@ -155,6 +159,24 @@ test("the plan table shows the pool mode, pooled query limit and Free spend limi
     /\| Operation duration \(db queries\) \| 10 min pooled, unlimited direct \| 10 min pooled, unlimited direct \| 10 min pooled, unlimited direct \| 10 min pooled, unlimited direct \|/,
   );
   assert.match(markdown, /\| Spend limits \| Fixed at \$0, no card required \| Included \|/);
+});
+
+test("the Buckets rows match between the plan table and its Markdown, with the billing start date", () => {
+  const buckets = GROUPS.find((g) => g.label === "Buckets");
+  assert.ok(buckets);
+  const storage = specRow("Buckets", "Storage included");
+  assert.deepEqual(storage?.values, Array(4).fill("10 GiB"));
+  assert.equal(storage?.note, BUCKETS_BILLING_NOTE);
+
+  // Only the Buckets section: Prisma Postgres has an identical "Data transfer" row.
+  const section = renderPricingMarkdown().split("### Buckets\n")[1]?.split("\n### ")[0] ?? "";
+  const [, , ...markdownRows] = section.split("\n").filter((line) => line.startsWith("|"));
+  assert.deepEqual(
+    markdownRows,
+    buckets.rows.map((row) => `| ${row.label} | ${row.values.join(" | ")} |`),
+  );
+  assert.ok(section.includes(BUCKETS_BILLING_NOTE));
+  assert.match(BUCKETS_BILLING_NOTE, /1 February 2027/);
 });
 
 // Confirmed by the Metal team (2026-11-25): limits are per database, and the

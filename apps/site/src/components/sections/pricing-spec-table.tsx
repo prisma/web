@@ -9,6 +9,7 @@ import {
   Server,
   Shield,
   Table,
+  Upload,
 } from "@/components/icons/forma";
 import { Reveal } from "@/components/motion/reveal";
 import { cn } from "@/lib/utils";
@@ -61,6 +62,11 @@ export const PITR_NOTE =
 // hosted Accelerate connections, and readers took them for a cache built into
 // Prisma Postgres (docs postgres/faq "Caching" says there is none).
 export const NO_QUERY_CACHE_NOTE = "Prisma Postgres has no query cache of its own.";
+
+// Footnote on the Buckets storage row. Buckets were free with no published limits
+// until billing starts on 1 February 2027.
+export const BUCKETS_BILLING_NOTE =
+  "Buckets usage isn't billed before 1 February 2027. The amounts included are the same on every plan.";
 
 // Footnote on the direct-connections row. Exported so the Markdown rendition
 // (lib/markdown/pricing.ts) prints the same sentence.
@@ -194,9 +200,44 @@ export const GROUPS: Group[] = [
     ],
   },
   {
+    // Every plan includes the same amounts, and storage is billed on the average
+    // stored over the month. Must match the Buckets offers in the Console's
+    // billing plans. Writes include PUT, COPY, POST and LIST requests; reads are
+    // GET and everything else.
+    label: "Buckets",
+    icon: Upload,
+    color: "text-prism-red-500",
+    note: { text: "How Buckets are billed", href: "/docs/storage#pricing" },
+    rows: [
+      {
+        label: "Storage included",
+        values: ["10 GiB", "10 GiB", "10 GiB", "10 GiB"],
+        note: BUCKETS_BILLING_NOTE,
+      },
+      {
+        label: "Storage overage",
+        values: ["No usage billing", "$0.015 per GiB", "$0.015 per GiB", "$0.015 per GiB"],
+      },
+      { label: "Write requests included", values: ["1M", "1M", "1M", "1M"] },
+      {
+        label: "Write request overage",
+        values: ["No usage billing", "$4 per million", "$4 per million", "$4 per million"],
+      },
+      { label: "Read requests included", values: ["1M", "1M", "1M", "1M"] },
+      {
+        label: "Read request overage",
+        values: ["No usage billing", "$0.40 per million", "$0.40 per million", "$0.40 per million"],
+      },
+      {
+        label: "Data transfer",
+        values: ["Unlimited", "Unlimited", "Unlimited", "Unlimited"],
+      },
+    ],
+  },
+  {
     label: "Managed connection pool",
     icon: Server,
-    color: "text-prism-red-500",
+    color: "text-prism-cyan-500",
     rows: [
       // Connection limits are per database: every database is its own Postgres
       // instance with its own pooler, and each gets the plan's full limits
@@ -259,7 +300,7 @@ export const GROUPS: Group[] = [
     // /docs/accelerate#retirement-options, which gives the switch path.
     label: "Accelerate cache (existing hosted Accelerate connections only)",
     icon: Layers,
-    color: "text-prism-cyan-500",
+    color: "text-prism-yellow-500",
     note: { text: "How to switch", href: "/docs/accelerate#retirement-options" },
     rows: [
       {
@@ -300,9 +341,7 @@ export const GROUPS: Group[] = [
   {
     label: "Data",
     icon: Table,
-    // -500 rather than -400: at 16px on white the lighter amber reads as washed
-    // out next to the cyan and red glyphs.
-    color: "text-prism-yellow-500",
+    color: "text-prism-red-500",
     rows: [
       { label: "Query insights", values: [YES, YES, YES, YES] },
       { label: "View and edit your data", values: [YES, YES, YES, YES] },
@@ -332,7 +371,7 @@ export const GROUPS: Group[] = [
   {
     label: "Platform",
     icon: Shield,
-    color: "text-prism-red-500",
+    color: "text-prism-cyan-500",
     rows: [
       // Live page: Community / Community / Standard / Premium. Gregory's May
       // notes said Community / Community / 24h / 2h; the live page wins, as

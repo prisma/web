@@ -38,6 +38,7 @@ import {
   DIRECT_CONNECTIONS_NOTE,
   NO_QUERY_CACHE_NOTE,
   PITR_NOTE,
+  BUCKETS_BILLING_NOTE,
 } from "@/components/sections/pricing-spec-table";
 import { renderCompareLinksMarkdown } from "./compare-links";
 import { renderTestimonialsMarkdown } from "./testimonials";
@@ -231,6 +232,33 @@ const SPEC_GROUPS: {
       ],
       ["Outbound bandwidth", "10 GB / month", "$0.025 per GB", "$0.025 per GB", "$0.025 per GB"],
       ["Scale to zero when idle", INCLUDED, INCLUDED, INCLUDED, INCLUDED],
+    ],
+  },
+  {
+    label: "Buckets",
+    note: { label: "How Buckets are billed", href: "/docs/storage#pricing" },
+    // The storage row's footnote in the HTML table.
+    footnote: BUCKETS_BILLING_NOTE,
+    rows: [
+      ["Storage included", "10 GiB", "10 GiB", "10 GiB", "10 GiB"],
+      ["Storage overage", "No usage billing", "$0.015 per GiB", "$0.015 per GiB", "$0.015 per GiB"],
+      ["Write requests included", "1M", "1M", "1M", "1M"],
+      [
+        "Write request overage",
+        "No usage billing",
+        "$4 per million",
+        "$4 per million",
+        "$4 per million",
+      ],
+      ["Read requests included", "1M", "1M", "1M", "1M"],
+      [
+        "Read request overage",
+        "No usage billing",
+        "$0.40 per million",
+        "$0.40 per million",
+        "$0.40 per million",
+      ],
+      ["Data transfer", "Unlimited", "Unlimited", "Unlimited", "Unlimited"],
     ],
   },
   {
