@@ -45,16 +45,18 @@ The service keeps a record for 90 days, starting with databases claimed or delet
 
 | Flag | Shorthand | Description |
 | --- | --- | --- |
-| `--region <region>` | `-r` | Choose an [AWS region](#regions). By default, `create-db` picks the closest region and falls back to `us-east-1` if the lookup fails. |
+| `--region <region>` | `-r` | Choose an [AWS region](#regions). By default, the create service picks the region closest to where your request comes from, or `us-east-1` if it can't tell. |
 | `--interactive` | `-i` | Run in interactive mode to select a region. |
 | `--json` | `-j` | Output machine-readable JSON. |
-| `--env <file>` | `-e` | Save the [connection strings](#connection-strings), `CLAIM_URL` and `DATABASE_EXPIRES_AT`. Use a new private file outside your repository. The CLI prints the claim URL and deletion time. |
+| `--env <file>` | `-e` | Save the [connection strings](#connection-strings), `CLAIM_URL` and `DATABASE_EXPIRES_AT`. Use a new private file outside your repository. The CLI prints the claim URL and deletion time. If the file can't be written, the command stops before it creates a database. |
 | `--ttl <duration>` | `-t` | Auto-delete after `30m`, or `1h` to `72h`. The default and maximum is `72h`. |
 | `--copy` | `-c` | Copy the direct connection string to your clipboard. |
 | `--quiet` | `-q` | Print only the direct connection string to stdout. The claim URL and deletion time go to stderr. |
 | `--open` | `-o` | Open the claim URL in your browser. |
-| `--no-wait` | | Return as soon as the database is created, without [waiting](#waiting-for-the-database) until it accepts a connection. |
+| `--no-wait` | | Return as soon as the database is created, without [waiting](#waiting-for-the-database) until the direct connection works. |
 | `--user-agent <name/version>` | `-u` | Identify the calling tool. The value appears in the claim URL as `utm_source`. Omit personal data and secrets. |
+| `--idempotency-key <uuid>` | | Use [your own key](#running-the-command-again) to get the same database again. |
+| `--no-telemetry` | | Send no analytics events. `DO_NOT_TRACK=1` does the same. |
 | `--help` | `-h` | Display help for the command. |
 
 ## Connection strings
@@ -78,7 +80,9 @@ For keys with new values, `--env` updates the first matching line or appends the
 
 ## Waiting for the database
 
-A new database needs a few seconds before it accepts connections. `create-db` waits until each connection string it returns has answered a query, for 30 seconds at most, and then prints the result. This needs create-db 1.11.0 or newer.
+A new database needs a few seconds before it accepts connections. `create-db` waits until the direct connection string has answered a query, for 30 seconds at most, and then prints the result.
+
+The pooled connection can need up to 20 seconds longer than the direct one. `create-db` checks it at the same time and gives it one more second after the direct one has answered. This needs create-db 1.12.0 or newer. Version 1.11 waits for both.
 
 With `--json`, two fields say whether you can connect:
 
@@ -87,17 +91,39 @@ With `--json`, two fields say whether you can connect:
 | `ready` | `connectionString` |
 | `pooledReady` | `pooledConnectionString`. The field is absent when there is no pooled string. |
 
-`true` means the connection string answered. `false` means it had not answered when the wait ended. The database exists in both cases, so don't run the command again. A `false` field comes with an entry in `warnings`:
+`true` means the connection string answered. `false` means it had not answered when the wait ended. `pooledReady` can be `false` when `ready` is `true`. The database exists in both cases, so don't run the command again. A `false` field comes with an entry in `warnings`:
 
 | `code` | Cause | What to do |
 | --- | --- | --- |
-| `database_not_ready` | The connection string didn't answer within the wait. | Try the connection again after a few seconds. |
+| `pooled_not_ready` | The direct connection string answered, and the pooled one has not yet. | Use `connectionString` right away. Retry `pooledConnectionString` for up to 30 seconds. |
+| `database_not_ready` | The database didn't answer within the wait. | Try the connection again after a few seconds. |
 | `database_unreachable` | Your machine couldn't open a connection to the database host. | Check that your network allows outgoing connections to port 5432. |
 | `database_wait_interrupted` | Ctrl+C or a `SIGTERM` signal stopped the command during the wait. | Use the printed result, and try the connection again after a few seconds. |
 
-Without `--json`, the same warning is one line on stderr. The exit code is 0 for the first two. After `database_wait_interrupted` it is 130 for Ctrl+C or 143 for `SIGTERM`, and the result is still printed and written to the `--env` file. If that file can't be written, the exit code is 1.
+Without `--json`, the same warning is one line on stderr. The exit code is 0 for the first three. After `database_wait_interrupted` it is 130 for Ctrl+C or 143 for `SIGTERM`, and the result is still printed and written to the `--env` file. If that file can't be written, the exit code is 1.
 
 To skip the wait, pass `--no-wait` or set `CREATE_DB_WAIT_MS=0` in the environment. The JSON output then has neither field. To change the 30-second limit, set `CREATE_DB_WAIT_MS` to another number of milliseconds, up to 300000 (5 minutes).
+
+## Running the command again
+
+After a run that succeeded, `create-db` creates another database. After a run that failed or was stopped, running it again can give you the same database. This needs create-db 1.12.0 or newer. Run it in the same folder, within an hour of the first run:
+
+- You get the same project, claim URL and deletion time, with a new connection string. The first connection string keeps working.
+- The JSON output has `"reused": true`. Without `--json`, a line on stderr says it.
+- Leave out `--region` and `--ttl`, or pass the same values as before. With other values, you get a new database.
+- If the database was claimed or deleted in the meantime, you get a new one.
+
+For this, the command saves a random key in your cache folder before it creates the database, and deletes it when the run succeeds. If it can't save the key, running the command again creates another database.
+
+If your sandbox loses the cache folder between runs, pass a key yourself. The same key can give you the same database again, also after a run that succeeded. Run the first two lines once:
+
+```bash
+echo ".create-db-key" >> .gitignore
+(umask 077; uuidgen > .create-db-key)
+CREATE_DB_IDEMPOTENCY_KEY="$(cat .create-db-key)" npx create-db@latest --region us-east-1
+```
+
+Treat the key like a password, because whoever has it can get a connection string for the database. Never commit the file, and keep the key out of logs. Always use the output of `uuidgen`, and pass the same `--region` and `--ttl` each time. Set the variable in the environment, because `create-db` doesn't read it from `.env`. `--idempotency-key <uuid>` does the same, but other users of the machine can see the key in the running command.
 
 ## Regions
 

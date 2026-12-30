@@ -189,12 +189,14 @@ Without a project ID, `status --json` reads `CLAIM_URL` from the env file. If th
 | --- | --- | --- |
 | `invalid_project_id` | `false` | Use the original `projectId` with [`status` or `claim`](/postgres/npx-create-db#recover-a-claim-link). |
 | `no_claim_url` | `false` | `status` without a project ID found no env file, or no usable `CLAIM_URL` in it. Pass the project ID, or the file with `--env`. |
-| `invalid_flag` | `false` | Check the flags with `--help`. |
+| `invalid_flag` | `false` | Check the flags with `--help`. For `--env`, check that the folder exists and that you can write to the file. No database was created. |
 | `invalid_region` | `false` | Choose a region from `regions` or omit `--region`. |
 | `invalid_ttl` | `false` | Use `30m` or a whole number of hours from `1h` to `72h`. |
 | `interactive_needs_tty` | `false` | Run in a terminal or replace `--interactive` with `--region`. |
-| `service_unreachable` | `true` | Check your connection and [Prisma's status](https://www.prisma-status.com/) before retrying. |
+| `service_unreachable` | `true` | Check your connection and [Prisma's status](https://www.prisma-status.com/) before retrying. If the message says that a database may have been created, the answer to the request was lost. [Run the command again](/postgres/create-db-reference#running-the-command-again) as `hint` says. |
 | `rate_limited` | `true` | Wait for `retryAfterSeconds` if provided, or try again later. |
-| `api_error` | Varies | Check `retryable`. Correct a client error before retrying. A server error may be temporary. |
-| `no_connection_string` | `true` | Do not rerun the command. It would create another database. Use `claimUrl` to claim the existing one and get its connection string in Console. |
+| `api_error` | Varies | Check `retryable` and `hint`. Correct a client error before retrying. A server error may be temporary. |
+| `no_connection_string` | Varies | The database exists. If `retryable` is `true`, [run the command again](/postgres/create-db-reference#running-the-command-again) in the same folder to get the same database with a connection string. If it's `false`, don't: that would create another database. Use `claimUrl` to claim the existing one and get its connection string in Console. |
+| `invalid_idempotency_key` | `false` | Use a version 4 UUID as the key, such as the output of `uuidgen`. |
+| `idempotency_unsupported` | `false` | The create service doesn't support keys. Run the command without one. |
 | `unexpected_error` | `false` | Check the message and [report the error](https://github.com/prisma/create-db/issues) without credentials. |
