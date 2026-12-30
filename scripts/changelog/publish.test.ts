@@ -12,6 +12,7 @@ const ready: PullRequest = {
   files: ["apps/site/content/changelog/2026-12-18.mdx"],
   reviews: [
     {
+      id: "approval",
       login: REVIEW_BOTS[0] ?? "",
       isBot: true,
       association: "NONE",
@@ -28,13 +29,20 @@ const ready: PullRequest = {
 };
 const action = (change: Partial<PullRequest>) => decide({ ...ready, ...change }).action;
 const person = (association: string, commit = "new") => ({
+  id: "person",
   login: "someone",
   isBot: false,
   association,
   state: "APPROVED",
   commit,
 });
-const bot = { login: REVIEW_BOTS[0] ?? "", isBot: true, association: "NONE", state: "APPROVED" };
+const bot = {
+  id: "bot",
+  login: REVIEW_BOTS[0] ?? "",
+  isBot: true,
+  association: "NONE",
+  state: "APPROVED",
+};
 
 test("merges without a person once the review bot approves", () => {
   assert.equal(action({}), "merge");
@@ -55,6 +63,37 @@ test("waits until the latest commit is approved", () => {
   assert.equal(action({ reviews: [{ ...bot, commit: "old" }] }), "wait");
   assert.equal(action({ reviewDecision: "REVIEW_REQUIRED" }), "wait");
   assert.equal(action({ reviewDecision: "CHANGES_REQUESTED" }), "wait");
+});
+
+test("dismisses only a bot's change request for an older commit", () => {
+  const request = { ...bot, login: REVIEW_BOTS[1] ?? "", state: "CHANGES_REQUESTED" };
+  const approval = { ...bot, commit: "new" };
+  const held = (reviews: PullRequest["reviews"], change: Partial<PullRequest> = {}) =>
+    decide({ ...ready, reviewDecision: "CHANGES_REQUESTED", reviews, ...change });
+  const old = { ...request, id: "old", commit: "old" };
+
+  assert.deepEqual(held([old, { ...old, id: "older" }, approval]).reviews, ["old", "older"]);
+  assert.equal(held([old, approval]).action, "dismiss");
+  // The latest commit, a person, an unknown bot, or a person who took the bot's name.
+  assert.equal(held([{ ...old, commit: "new" }, approval]).action, "wait");
+  const human = { ...person("MEMBER", "old"), state: "CHANGES_REQUESTED" };
+  assert.equal(held([human, approval]).action, "wait");
+  assert.equal(held([old, human, approval]).action, "wait");
+  assert.equal(held([{ ...old, login: "other-bot" }, approval]).action, "wait");
+  assert.equal(held([{ ...old, isBot: false }, approval]).action, "wait");
+  // Only a person's latest opinion counts, and a comment is not one.
+  const agreed = person("MEMBER", "old");
+  assert.deepEqual(held([human, old, agreed, approval]).reviews, ["old"]);
+  assert.equal(held([agreed, old, human, approval]).action, "wait");
+  assert.equal(held([old, human, { ...human, state: "COMMENTED" }, approval]).action, "wait");
+  // The other bot took its own request back, so there is nothing to dismiss there.
+  const withdrawn = { ...old, id: "withdrawn", login: approval.login };
+  assert.deepEqual(held([withdrawn, old, approval]).reviews, ["old"]);
+  // Nothing is dismissed before the rest is ready.
+  assert.equal(held([old]).action, "wait");
+  assert.equal(held([old, { ...approval, commit: "old" }]).action, "wait");
+  assert.equal(held([old, approval], { unresolvedThreads: 1 }).action, "wait");
+  assert.equal(held([old, approval], { checks: [] }).action, "wait");
 });
 
 test("waits for checks and open threads", () => {
