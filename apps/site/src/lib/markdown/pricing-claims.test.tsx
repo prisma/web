@@ -164,13 +164,17 @@ test("the plan table shows the pool mode, pooled query limit and Free spend limi
 test("the Buckets rows match between the plan table and its Markdown, with the billing start date", () => {
   const buckets = GROUPS.find((g) => g.label === "Buckets");
   assert.ok(buckets);
-  assert.deepEqual(specRow("Buckets", "Storage included")?.values, Array(4).fill("10 GiB"));
+  const storage = specRow("Buckets", "Storage included");
+  assert.deepEqual(storage?.values, Array(4).fill("10 GiB"));
+  assert.equal(storage?.note, BUCKETS_BILLING_NOTE);
 
   // Only the Buckets section: Prisma Postgres has an identical "Data transfer" row.
   const section = renderPricingMarkdown().split("### Buckets\n")[1]?.split("\n### ")[0] ?? "";
-  for (const row of buckets.rows) {
-    assert.ok(section.includes(`| ${row.label} | ${row.values.join(" | ")} |`), row.label);
-  }
+  const [, , ...markdownRows] = section.split("\n").filter((line) => line.startsWith("|"));
+  assert.deepEqual(
+    markdownRows,
+    buckets.rows.map((row) => `| ${row.label} | ${row.values.join(" | ")} |`),
+  );
   assert.ok(section.includes(BUCKETS_BILLING_NOTE));
   assert.match(BUCKETS_BILLING_NOTE, /1 February 2027/);
 });
