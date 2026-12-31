@@ -1207,7 +1207,7 @@ The fluent API lets you _fluently_ traverse the [relations](/orm/v7/prisma-schem
 This query returns all `Post` records by a specific `User`:
 
 ```ts
-const postsByUser: Post[] = await prisma.user
+const postsByUser: Post[] | null = await prisma.user
   .findUnique({ where: { email: "alice@prisma.io" } })
   .posts();
 ```
@@ -1230,7 +1230,7 @@ The main difference between the queries is that the fluent API call is translate
 This request returns all categories by a specific post:
 
 ```ts
-const categoriesOfPost: Category[] = await prisma.post
+const categoriesOfPost: Category[] | null = await prisma.post
   .findUnique({ where: { id: 1 } })
   .categories();
 ```
@@ -1238,7 +1238,7 @@ const categoriesOfPost: Category[] = await prisma.post
 Note that you can chain as many queries as you like. In this example, the chaining starts at `Profile` and goes over `User` to `Post`:
 
 ```ts
-const posts: Post[] = await prisma.profile
+const posts: Post[] | null = await prisma.profile
   .findUnique({ where: { id: 1 } })
   .user()
   .posts();
