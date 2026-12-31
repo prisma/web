@@ -461,14 +461,14 @@ For a focused Prisma ORM 7 test, use a temporary MySQL-compatible server to chec
 
 In a separate directory with Node.js 24, install the Prisma ORM 7 packages and the test server.
 
-```bash
+```bash title="Terminal"
 npm init -y
 npm install --save-dev prisma@7 @prisma/client@7 @prisma/adapter-mariadb@7 mylitedb mysql2
 ```
 
 Save the model in `stock.prisma`. The output path keeps the generated client separate from your application client.
 
-```prisma
+```prisma title="stock.prisma"
 generator client {
   provider = "prisma-client-js"
   output   = "./generated/stock"
@@ -488,13 +488,13 @@ model Book {
 
 Generate the client for this test.
 
-```bash
+```bash title="Terminal"
 npx prisma generate --schema stock.prisma
 ```
 
 Save the test as `stock.mjs`. The `where` clause checks the available stock in the same statement that decrements it.
 
-```js
+```js title="stock.mjs"
 import assert from "node:assert/strict";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "./generated/stock/index.js";
