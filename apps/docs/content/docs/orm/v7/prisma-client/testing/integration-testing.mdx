@@ -455,23 +455,25 @@ The `test` script does the following:
 
 Once you are satisfied you can run `yarn docker:down` to destroy the container, its database and any test data.
 
-## Test a conditional update with a MySQL adapter
+## Test a conditional update with the MariaDB adapter
 
-For a focused Prisma ORM 7 test, use a temporary MySQL-compatible server to check that an order can't reduce stock below zero. This example uses MyLiteDB and the MariaDB driver adapter. It creates the table directly. Keep the tests against your target database for migrations, locking, and transaction isolation.
+Use the MariaDB driver adapter to check that an order can't reduce stock below zero. This Prisma ORM 7 example uses MyLiteDB, an in-memory test server that implements a subset of MySQL. It creates the table directly. Test migrations, locking, and transaction isolation against your target MySQL or MariaDB server.
 
-In a separate directory with Node.js 24, install the Prisma ORM 7 packages and the test server.
+In an empty directory with Node.js 24, initialize an ES module project and install Prisma ORM 7, the test server, and `tsx` to run TypeScript.
 
-```bash title="Terminal"
+```npm title="Terminal"
 npm init -y
-npm install --save-dev prisma@7 @prisma/client@7 @prisma/adapter-mariadb@7 mylitedb mysql2
+npm pkg set type=module
+npm install --save-dev prisma@7 @prisma/client@7 @prisma/adapter-mariadb@7 mylitedb mysql2 tsx
 ```
 
-Save the model in `stock.prisma`. The output path keeps the generated client separate from your application client.
+Save the model in `stock.prisma`. The `prisma-client` generator writes TypeScript files to `generated/stock`. Those files import the runtime from `@prisma/client`.
 
 ```prisma title="stock.prisma"
 generator client {
-  provider = "prisma-client-js"
-  output   = "./generated/stock"
+  provider            = "prisma-client"
+  output              = "./generated/stock"
+  importFileExtension = "ts"
 }
 
 datasource db {
@@ -488,16 +490,16 @@ model Book {
 
 Generate the client for this test.
 
-```bash title="Terminal"
+```npm title="Terminal"
 npx prisma generate --schema stock.prisma
 ```
 
-Save the test as `stock.mjs`. The `where` clause checks the available stock in the same statement that decrements it.
+Save the test as `stock.ts`. The `where` clause checks the available stock in the same statement that decrements it.
 
-```js title="stock.mjs"
+```ts title="stock.ts"
 import assert from "node:assert/strict";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
-import { PrismaClient } from "./generated/stock/index.js";
+import { PrismaClient } from "./generated/stock/client";
 import { withServer } from "mylitedb/testing";
 
 await withServer(async (server) => {
@@ -521,4 +523,10 @@ await withServer(async (server) => {
 });
 ```
 
-Run the test with `node stock.mjs`. It exits successfully with no output when the first order updates one row, the second updates zero rows, and three copies remain. The client disconnects before the server stops.
+Run the test.
+
+```npm title="Terminal"
+npx tsx stock.ts
+```
+
+The test exits successfully with no output when the first order updates one row, the second updates zero rows, and three copies remain. The client disconnects before the server stops.
