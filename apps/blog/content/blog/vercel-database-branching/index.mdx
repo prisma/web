@@ -1,0 +1,74 @@
+---
+title: "Database branching on Vercel with Prisma Postgres"
+slug: "vercel-database-branching"
+date: "2026-12-31"
+authors:
+  - "Gregory Boch"
+metaTitle: "Database branching on Vercel with Prisma Postgres and Next.js"
+metaDescription: "Give each Git branch its own Prisma Postgres database on Vercel. Run migrations in Next.js preview builds and check that two branches keep their data separate."
+heroImagePath: "/vercel-database-branching/imgs/hero.svg"
+heroImageAlt: "Two pushes to the coupons branch share one database. The receipts branch has a separate database."
+metaImagePath: "/vercel-database-branching/imgs/meta.png"
+excerpt: "Two preview URLs can still write to the same database. Give each Git branch its own Postgres database and verify the split with one test order."
+tags:
+  - "prisma-postgres"
+  - "education"
+cta:
+  text: "Open Vercel Marketplace"
+  href: "https://vercel.com/marketplace/prisma"
+  title: "Connect Prisma Postgres to Vercel"
+  description: "Select Create Preview Database on your project connection to give each preview branch its own database."
+---
+
+You place a test order on the preview for a new coupon field. A teammate opens their preview to check a receipt layout and sees your order. Vercel gave you different URLs, but both builds picked up the same database connection.
+
+The [Prisma Postgres integration for Vercel](https://vercel.com/marketplace/prisma) supports database branching through **Create Preview Database**. Turn it on and the first preview deployment of each Git branch gets a new, empty database. Push another commit to the same branch and the next preview reuses that database, including your test order.
+
+The integration sets the connection string. Your build creates the tables from migrations. No production rows are copied, so you can test an empty checkout or seed just the products you need.
+
+## Connect your Next.js previews
+
+Start with a Git-connected Next.js project on Vercel that uses Prisma ORM and has its migrations committed. In Vercel, open the Prisma Postgres resource, find its connection to your project and select **Create Preview Database**. It's off by default.
+
+Before running migrations, check both connections in the project's **Environment Variables**:
+
+- Your app should use the pooled URL (`DATABASE_URL_POOLED`) from the integration.
+- Your Prisma migration config should use the direct URL (`DATABASE_URL`) from the same integration.
+
+Check Preview and branch-specific overrides. Remove any manually set Preview values that point to a shared database, including a pooled URL you may have added yourself. If you can't verify where both connections go, stop here and [check the project connection](https://www.prisma.io/docs/guides/postgres/vercel#preview-databases).
+
+Redeploy affected branches after changing settings. [Existing deployments keep their old environment variables](https://vercel.com/docs/environment-variables), so retire any older previews that can still reach production once you've verified their replacements.
+
+## Run migrations before Next.js builds
+
+Turn on **Enable access to System Environment Variables** in Vercel. For a Next.js app using Prisma ORM 8 with a build script that runs `next build`, use this Vercel Build Command:
+
+```bash
+if [ "$VERCEL_ENV" = "preview" ] && [ "$VERCEL_TARGET_ENV" = "preview" ]; then prisma db migrate; fi && next build
+```
+
+With Prisma ORM 7, replace `prisma db migrate` with `prisma migrate deploy`. Keep any other build steps your app needs, such as generating Prisma Client.
+
+Why check twice? [Custom environments](https://vercel.com/docs/environment-variables/system-environment-variables#VERCEL_TARGET_ENV) can also set `VERCEL_ENV` to `preview`. Checking the target too limits migrations to standard Preview builds. If either variable is missing, the build skips migrations. Keep [production migrations](https://www.prisma.io/docs/guides/deployment/vercel) separate.
+
+If checkout needs a product, have your seed script create a test product only if its SKU is missing. Run it after a successful migration inside the same condition. A seed that clears the orders table on every push would erase the order you're about to test.
+
+## Check two branches with one test order
+
+Use two new branches from the same commit of your checkout app. Pick a test payment method and a unique order reference, such as `COUPON-42`. Use a view that reads orders from the database on each request.
+
+| Action | What you should see |
+| --- | --- |
+| Deploy `coupons` and place order `COUPON-42`. | Reload the orders page. The order is there. |
+| Deploy `receipts` and open its orders page. | The order is absent, even though the app code is identical. |
+| Change the coupon label on `coupons` and push again. | The new preview shows the new label and the original order. |
+
+If the order appears on both branches, pause writes and recheck the runtime URLs. If a preview reports a missing table, check the build log for the migration step and confirm the migration and app connections target the same database.
+
+The third row matters when reviewing schema changes. An older preview URL on `coupons` still runs older code against the same database. If a migration drops a column, opening that URL won't bring the column back. Even a failed build can leave an applied migration behind.
+
+## Clean up after review
+
+Save anything you need before deleting the branch's last preview deployment in Vercel. That normally deletes the preview database too. Pinned branches, live Prisma Compute apps and other deployments can keep it alive. Inactive databases can also be removed, so keep reusable fixtures in your repository.
+
+Preview databases are available on every plan, including Free. Each counts toward your workspace's database limit and uses normal usage pricing. See the [Vercel integration guide](https://www.prisma.io/docs/guides/postgres/vercel#preview-databases) for cleanup rules and limits.
