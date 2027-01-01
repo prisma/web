@@ -1,0 +1,308 @@
+---
+title: "How I got agents to ship consistent UI while redesigning the Prisma Console"
+slug: "redesigning-prisma-console-with-agents"
+date: "2026-12-09"
+authors:
+  - "Sampo Lahtinen"
+metaTitle: "Redesigning the Prisma Console with Agents"
+metaDescription: "The design doctrine, Storybook setup, PR screenshot workflow, skills, and hooks I used to redesign the Prisma Console with coding agents in less than a month, without line-by-line code reviews."
+heroImagePath: "/redesigning-prisma-console-with-agents/imgs/hero.svg"
+heroImageAlt: "Review screenshots, not diffs: a pull request card for the new Console shell with light and dark screenshots and passing checks"
+metaImagePath: "/redesigning-prisma-console-with-agents/imgs/meta.png"
+tags:
+  - "ai"
+  - "education"
+---
+
+Have you ever battled with your agent to get it to build consistent UI, and then to show that UI clearly in a pull request? I certainly have, and I was shocked by how non-trivial it was, and still is, to keep an agent in control when it ships UI in a complex web application.
+
+What finally worked was not a smarter model. It was giving agents fewer choices and making every pull request prove itself with screenshots. By the end, I merged a 104-file pull request without reading the 104 files.
+
+In June, I set out on a mission to redesign the whole Prisma [Console](https://console.prisma.io) in less than a month. I did not only want to modernize its looks. I also wanted to lay the foundations for agents to produce views that comply with our design system, which did not exist yet. Thus, I wanted a framework where agents ship quality UI in self-contained pull requests that do not need a line-by-line code review: a summary of the changes and detailed screenshots, nothing more.
+
+![The workspace overview before and after the redesign. Before: a light page with a project list in the sidebar and a large warning banner above the charts. After: a dark page with a short navigation sidebar, a usage chart, a current invoice card, and project cards](/redesigning-prisma-console-with-agents/imgs/console-before-after.png)
+
+The redesign had seven parts:
+
+1. **Setting the principles.** Write our `DESIGN.md` doctrine and clean up the existing design tokens.
+2. **Making PRs prove themselves.** Every UI pull request ships with self-explanatory before and after screenshots. No line-by-line code reviews.
+3. **Starting everything in Storybook.** Any UI work starts in Storybook, no exceptions. It is a quick sandbox where agents can roam free.
+4. **Moving off Mantine.** Write our own shadcn/ui-based components that look and feel exactly like the old Mantine primitives, one component at a time.
+5. **Designing the new shell in Claude Design.** Explore several variations on one canvas, keep the best one, and hand it over to agents with a written design handover.
+6. **Implementing the new shell.** Move the Console onto the new shell and design foundations, route by route.
+7. **Making it stick.** A hand-crafted `/write-ui` skill, and an agent hook that makes sure it runs.
+
+Each chapter below shares the real configuration, so you can copy it into your own project.
+
+## Setting the principles
+
+The work started from laying down the foundations. At this point, our UI was messy, and its definitions were scattered around. Imagine asking a new teammate where the `Button` component lives and getting four different answers, all of them correct:
+
+- `console/components`
+- `console/design-system-v2/components`
+- `console/routes/components`
+- `packages/ui/components`
+
+I don't blame the agents for not picking the "right" pattern, since there clearly was more than one. Furthermore, our colors were spread across 246 variables, a TypeScript token system, and props of [Mantine](https://mantine.dev), the React component library the Console was built on, and nothing stopped an agent from typing a raw hex value instead. Agents copy the file they are editing. If the file is legacy, the new code is legacy too.
+
+Thus, I decided to simplify things drastically. I started by rewriting our design doctrine to match my vision, and jotted down a few principles:
+
+- **`packages/ui` is the single home for components.** It holds the Console primitives and the views built from them.
+- **The Console is a tool for operators.** Optimize for scanning and repeated use. Use tables for things people compare. No hero sections, no decorative gradients, no oversized type.
+- **One visual language.** Every color, spacing, and radius comes from one token file. If a value is not a token, it does not ship.
+- **As few tokens as possible.** We replaced 246 color variables with a vocabulary of 38, with plain names like `background` and `muted-foreground`. An agent with fewer options makes fewer wrong choices.
+- **Reuse before you build.** Compose pages from components we own, and start from an existing reference page. A hand-made button is a violation even when the colors are right.
+
+The doctrine itself is short: twelve rules, and an intro that says "Treat this as doctrine, not decoration." You can read a generalized version of our [design doctrine](https://github.com/sampolahtinen/agent-things/blob/main/packages/agent-skills/skills/write-ui/references/design-doctrine.md).
+
+Next in line was figuring out how to keep pull requests under control and consistent.
+
+## Making PRs prove themselves
+
+When I was working on this project, I was shocked by how complicated it was to get an agent to open pull requests with before and after screenshots attached, especially when the same process had to work on different development machines and remote VMs. Luckily, we are in a better place today with the latest models.
+
+The solution was simple:
+
+- **Narrow down which browser tools agents can use.** Prefer [agent-browser](https://github.com/vercel-labs/agent-browser), and fall back to [Playwright](https://playwright.dev).
+- **Upload images to a branch that never gets merged**, called `agent-pr-assets`, and reference those links in the actual pull request.
+- **Lint the design, not just the code**, so a pull request with nice screenshots cannot sneak in a raw color.
+
+The first point is a preference. However, agent-browser by Vercel's team is lightweight, fast, and consistent for agents. I would rather guide my agent to install a lightweight browser tool than trust it to choose a good one on its own. We still use Playwright when we need a scripted, repeatable check.
+
+The second point is one of the simplest, and yet one of the most powerful, tips I can share. If anything, copy this setup from this post! GitHub has no API for attaching an image to a pull request, so an agent cannot do what you do when you drag a file into the text box. At first, our agents committed the screenshots to the feature branch. That worked until the branch was merged and deleted, and then every image in the pull request broke.
+
+So I set up a branch called `agent-pr-assets` that never merges, and instructed agents to commit their PNG files there through the GitHub API and embed the links in the description. This is what the instruction looks like in our `AGENTS.md`:
+
+````md
+- **Screenshots are required reviewer evidence: embedded images, not file paths.**
+  Capture the states reviewers must evaluate (final, empty, loading, error,
+  responsive, modal open and closed, before and after).
+- **Upload via the GitHub API** to the `agent-pr-assets` branch, which is never merged:
+
+  ```bash
+  # one-time, if the branch is missing:
+  gh api repos/{owner}/{repo}/git/refs -f ref='refs/heads/agent-pr-assets' -f sha="$(git rev-parse origin/main)"
+
+  base64 -i /tmp/pr-1234-final.png -o /tmp/shot.b64
+  gh api -X PUT repos/{owner}/{repo}/contents/pr-1234/final.png \
+    -F content=@/tmp/shot.b64 -f branch=agent-pr-assets -f message="PR 1234 screenshots"
+  ```
+
+  Embed as `https://github.com/OWNER/REPO/blob/agent-pr-assets/pr-1234/final.png?raw=true`.
+  Local file paths or "pending upload" placeholders are not acceptable.
+````
+
+Here is a screenshot of an actual pull request:
+
+![A merged pull request on GitHub for the redesigned Routing URLs page: a bulleted summary of the changes, followed by a table of before and after screenshots of the branch and service pages](/redesigning-prisma-console-with-agents/imgs/pr-screenshots.jpg)
+
+Read the description, glance at the screenshots, approve and merge — no line-by-line code review. This was crucial, since my pull requests often contained hundreds of changed files.
+
+The third point covers what screenshots cannot show. A screenshot tells you what a page looks like, not whether the code uses the design system. For that, I added a small `design:lint` script. It fails CI when new code adds a raw color, a magic spacing value, or a legacy token, and the error names the token to use instead, so the agent fixes it on its own. The old violations went into a baseline file that can shrink but never grow. When we started, it listed 124 raw colors. Today it lists 19.
+
+At this point, our pull requests started to be consistent and trustworthy. It was time to start opening chunky UI pull requests.
+
+## Starting everything in Storybook
+
+The most important rule in the doctrine is that everything starts in [Storybook](https://storybook.js.org). In Storybook, an agent can render one component in one state, take a screenshot, look at it, fix it, and repeat. There is no login and no test data to set up. Compare that to the real Console, where the agent first has to get through auth, loaders, and a database with the right data in it before it can even see the page.
+
+The setup is plain: one Storybook for the whole `packages/ui` package, a dark mode toggle so every story can be checked in both themes, and the [Storybook MCP addon](https://github.com/storybookjs/mcp). MCP, the Model Context Protocol, is the standard way to give an agent tools, and this addon is the part that changed how agents work. It lets an agent ask the running Storybook questions:
+
+- **Which components exist?** The agent lists them before it writes any markup, so it does not build a second table when we already have one.
+- **Which props does this component take?** The agent reads the real props and story examples. It is not allowed to assume a `size` or `variant` prop exists because other libraries have one.
+- **Where can I see this story?** The agent gets the story URL, opens it in the browser, and takes the screenshot.
+
+The answers come from the components themselves, so they do not go out of date the way a written component guide does.
+
+We did not stop at components. We wrote whole Console pages as views in Storybook: Team, Notifications, Compliance, Service Tokens, Account, Project, Database, and Accelerate settings, each rendered inside the Console shell with realistic fixture data. The production route keeps everything that is actually hard, like loaders, actions, auth, permissions, and validation, and only maps its data into the same view component. The doctrine also names five golden pages, so an agent building a new page starts from a reference instead of improvising a layout.
+
+This made agents fast. An agent can iterate on a settings page twenty times in Storybook in the time it takes to set up one realistic state in the running app. Once the view looks right, it moves into the route, and the agent takes a few more screenshots there to check the final result.
+
+Storybook also became our main tool for the biggest chunk of work: getting rid of Mantine.
+
+## Moving off Mantine, one component at a time
+
+To get to one visual language, we had to drop Mantine and move to [shadcn/ui](https://ui.shadcn.com) completely. shadcn/ui copies component source into your repository instead of installing a package, so the components are ours to change. We did not migrate the Console in one big pull request. We migrated one component per pull request, and every component went through the same steps:
+
+1. **Find every usage.** The agent bans the old import in the linter, and every lint error is a usage to change. For `Button`, this found two usages that a text search had missed.
+2. **Generate the new component.** The shadcn CLI creates it, and the agent restyles it with our tokens. No new color tokens allowed.
+3. **Build a comparison gallery.** One Storybook story shows the new component next to the old Mantine one, for every variant and every state.
+4. **Swap every usage in the same pull request.** For `Button`, that was about 185 usages.
+5. **Keep the ban.** The old export is removed and the import stays banned.
+
+The comparison gallery is what I reviewed. This is the one for `Card`:
+
+![A Storybook story that shows the new shadcn Card next to the old Mantine Card for three surface types and one composed dialog](/redesigning-prisma-console-with-agents/imgs/card-comparison-story.png)
+
+Reviewing it was easy. Open the pull request, look at the gallery, looks good, great, merge. The few places where we wanted a difference were listed in the description.
+
+Most call sites changed very little. Mantine's own props became plain children and class names:
+
+```tsx
+// Before: Mantine
+<Button component={Link} to="/projects" leftSection={<PlusIcon />}>
+  New project
+</Button>
+
+// After: a Button we own
+<Button asChild>
+  <Link to="/projects">
+    <PlusIcon className="size-4" />
+    New project
+  </Link>
+</Button>
+```
+
+The ban in step 5 is a few lines of [Biome](https://biomejs.dev) configuration:
+
+```jsonc
+// biome.jsonc
+"noRestrictedImports": {
+  "options": {
+    "paths": {
+      "@pdp/ui/mantine": {
+        "importNames": ["Button"],
+        "message": "Button has migrated. Use Button from @pdp/ui/components/button."
+      }
+    }
+  }
+}
+```
+
+From then on, an agent that imports the old button gets an error with the right import in the message. It is not a review comment that someone has to remember to write.
+
+`Button` was the pilot. Once it landed, I wrote the steps down as a migration guide for agents, one markdown file with the procedure and the guardrails we had learned the hard way. My favorite one is about the comparison gallery itself:
+
+> Feed the old component its _native_ prop values, never the new design-system token names.
+
+If you pass a new token name to the old Mantine component, it silently falls back to a default color, and the gallery you use to judge parity starts lying to you. Nothing throws, so only a written rule catches it.
+
+On top of the guide, I used an orchestrator prompt. The orchestrator created one git worktree, a separate checkout of the repository, per component, spawned one agent per worktree with the guide as its first read, and reviewed each pull request from its screenshots before I looked at it. That is how Alert, Loader, Select, Tooltip, Skeleton, Badge, Card, and Code all landed within a week of Button. Dialog followed shortly after, and we removed the rest of Mantine later, in a stack of six pull requests.
+
+You can read the generalized [Mantine to shadcn/ui migration guide](https://github.com/sampolahtinen/agent-things/blob/main/packages/agent-skills/guides/mantine-to-shadcn.md).
+
+## Designing the new shell in Claude Design
+
+While agents were migrating components, I worked on the new look in parallel. The shell is the frame of every page: the navigation bar, the sidebar, and the page frame.
+
+First, I imported the cleaned-up principles and tokens into Claude Design as a design system. That way every prototype started from our real vocabulary, not from a generic look that I would have to translate back later.
+
+Then I ran experiments. In each experiment, Claude built three to five variations of the same screen side by side on one canvas. I dropped the bad ones, kept the parts I liked, and asked for the next round based on the survivors. By the end, we had gone through more than a dozen experiments. The last two became our references: a full board of the settings pages in dark and light mode, and a component sheet with every settings primitive in every state.
+
+A prototype is not a spec, though. The prototype has inline styles, its own icons, and fake data, and an agent that copies it straight into production undoes everything from the previous chapters. So for each piece, I wrote a design handover for Claude or Codex to implement from:
+
+- **Scope.** Which artboard is in scope, and which are not.
+- **The source of truth.** A link to the prototype, and a rule to copy exact values from its source, never from screenshots.
+- **The building blocks.** Which existing components to use, with the props and variants named, and which tokens to use for everything else.
+- **Layout constants.** Paddings, widths, and breakpoints as numbers in a table.
+- **An acceptance checklist.** In the order the agent should build it, so it can check off each part with a screenshot.
+
+The handover turns "make it look like this" into a list of decisions an agent can follow and I can check.
+
+## Implementing the new shell
+
+With the handover ready, it was time for the final chapter: building the new shell for real. It started as Storybook prototypes and became real shell primitives, compositions, and a new dark token system. That pull request touched 104 files. I did not read 104 files. I opened the two Storybook stories the description pointed to, one light and one dark, and that drove the decision to merge.
+
+![The Shell story in Storybook: the navigation bar, the sidebar, and the page frame with sample content](/redesigning-prisma-console-with-agents/imgs/shell-storybook-light.png)
+
+From there, we moved the Console onto the new shell route by route: the settings views first, then the rest of the legacy route views. Every route followed the same loop. Build the view in Storybook, check it against the reference, wire it into the route, and attach screenshots of both to the pull request.
+
+For this, I wrote a `design-to-code` skill. It is the reference-driven branch of our UI workflow: it takes a Claude Design bundle, a screenshot, or a mock, and turns it into our real components instead of pasting the prototype in. This is its description:
+
+```yaml
+name: design-to-code
+description: Translates visual references into production UI through component
+  discovery, Storybook implementation, and screenshot comparison. Use when
+  implementing a mockup, design bundle, prototype, or screenshot, including
+  output from Claude Design or v0.
+```
+
+The skill makes the agent lock down the scope first, read the design bundle's own instructions, list the components the design needs, and look each one up through the Storybook MCP. Then it builds one component at a time and compares its screenshot against the reference until they match. You can read the full [design-to-code skill](https://github.com/sampolahtinen/agent-things/blob/main/packages/agent-skills/skills/design-to-code/SKILL.md).
+
+## Making it stick: the `/write-ui` skill and a hook
+
+By now, the rules lived in a few places: the doctrine, the migration guide, the PR instructions, and the lint scripts. Then one UI change slipped past all of them. The agent had started from a bug fix, never realized it was doing UI work, and never read the rules.
+
+I did not just fix that pull request. I fixed the setup with a `/write-ui` skill, the single entry point for any UI work. It carries the hard gates (no Mantine, no legacy tokens, compose from our components, Storybook first, embedded screenshots in the pull request) and the build-and-verify workflow, and it routes to `design-to-code` when there is a visual reference. This is its description:
+
+```yaml
+name: write-ui
+description: Builds and verifies product UI through the project's design
+  system, Storybook, and screenshot evidence. Use for new components, page
+  layouts, forms, dialogs, tables, restyling, and bug fixes that touch route
+  markup or CSS, even when the task did not start as design work.
+```
+
+Even with the skill, I found out that it was not executed often enough. An agent decides whether to load a skill from its description, and a bug fix that turns out to touch a template does not look like UI work when it starts.
+
+So I added a hook. A hook is a command that your agent harness runs on a lifecycle event, not something the agent decides to do. Ours is a `PostToolUse` hook: it runs after every file edit, checks whether the edited file is a UI file, and if it is, tells the agent to load `/write-ui` before it continues. It only fires once per session, so it does not nag.
+
+```bash
+#!/usr/bin/env bash
+# PostToolUse hook: when an edit touches UI files, tell the agent to load /write-ui. Once per session.
+set -uo pipefail
+
+input=$(cat)
+session_id=$(printf '%s' "$input" | jq -r '.session_id // "unknown"')
+flag="${TMPDIR:-/tmp}/ui-nudge-${session_id}"
+[ -e "$flag" ] && exit 0
+
+if printf '%s' "$input" | jq -e '(.tool_input.file_path // "") | test("packages/ui/src|apps/console/app/")' >/dev/null; then
+  touch "$flag"
+  jq -n '{
+    hookSpecificOutput: {
+      hookEventName: "PostToolUse",
+      additionalContext: "UI file touched — invoke the /write-ui skill now before continuing."
+    }
+  }'
+fi
+```
+
+It is wired up in `.claude/settings.json`, and the same script runs for Codex through `.codex/hooks.json`:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "./scripts/agent-hooks/ui-nudge.sh" }]
+      }
+    ]
+  }
+}
+```
+
+You can copy a [generalized version of the hook](https://github.com/sampolahtinen/agent-things/blob/main/packages/agent-skills/hooks/README.md) with setup steps.
+
+After implementing the hook, the skill was never skipped again.
+
+## What it gave us
+
+We started in mid-June. In less than three weeks, the token system, Storybook, the lint rules, all ten core components, and the new shell were merged. Later, the remaining routes moved onto the new shell, and by September Mantine was gone from the repository.
+
+|                                   | Before       | After       |
+| --------------------------------- | ------------ | ----------- |
+| Places a `Button` could live      | 4            | 1           |
+| Color variables                   | 246          | 38 tokens   |
+| Raw colors in the lint baseline   | 124          | 19          |
+| How a UI pull request is reviewed | Line by line | Screenshots |
+
+Reviewing a UI pull request now mostly means looking at pictures, and that greatly sped up how we design and build in the Console.
+
+Screenshots are not a test suite, though. Types, lint, and tests still run on every pull request, because a screenshot cannot tell you that a form submits or that a permission check works.
+
+The lesson I took away: agents do not need more freedom to ship good UI. They need fewer choices, a sandbox to check their own work, and a rule that every pull request proves itself.
+
+## Resources
+
+I have published generalized versions of the core of this setup in my personal repository, [sampolahtinen/agent-things](https://github.com/sampolahtinen/agent-things):
+
+- [The design doctrine](https://github.com/sampolahtinen/agent-things/blob/main/packages/agent-skills/skills/write-ui/references/design-doctrine.md)
+- The [`write-ui`](https://github.com/sampolahtinen/agent-things/blob/main/packages/agent-skills/skills/write-ui/SKILL.md), [`design-to-code`](https://github.com/sampolahtinen/agent-things/blob/main/packages/agent-skills/skills/design-to-code/SKILL.md), and [`screenshot-routes`](https://github.com/sampolahtinen/agent-things/blob/main/packages/agent-skills/skills/screenshot-routes/SKILL.md) skills
+- [The `ui-nudge` hook](https://github.com/sampolahtinen/agent-things/blob/main/packages/agent-skills/hooks/README.md) that makes sure `write-ui` runs
+- [The Mantine to shadcn/ui migration guide](https://github.com/sampolahtinen/agent-things/blob/main/packages/agent-skills/guides/mantine-to-shadcn.md)
+- [The guide for attaching screenshots to a pull request](https://github.com/sampolahtinen/agent-things/blob/main/packages/agent-skills/skills/write-ui/references/pr-screenshots.md)
+- [The UI harness guide](https://github.com/sampolahtinen/agent-things/blob/main/packages/agent-skills/guides/ui-harness.md), which ties it all together
+
+Copy the skills into your project, adapt the doctrine, and try it on one button. For how we work with agents at Prisma more broadly, read [Agentic Engineering at Prisma](https://www.prisma.io/blog/agentic-engineering-at-prisma).
