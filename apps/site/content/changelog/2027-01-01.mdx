@@ -1,0 +1,77 @@
+---
+title: "prisma deploy no longer uploads .env files"
+date: "2027-01-01"
+version: "2027-01-01"
+slug: "2027-01-01"
+headline: "prisma deploy no longer uploads .env files"
+tags:
+  - "Prisma"
+  - "Prisma Composer"
+  - "Prisma CLI"
+  - "Prisma Postgres"
+canonical: "/changelog#log2027-01-01"
+metaDescription: "Prisma Composer 0.48.0 stops uploading .env files to your deploys, cron jobs now run on a schedule you set, and the CLI tells you why builds fail."
+share:
+  active: true
+  content: "Look at this page: "
+---
+apps/site/content/changelog/2027-01-01.mdx
+
+```mdx
+---
+title: "Local secrets no longer leak into production"
+date: "2027-01-01"
+version: "2027-01-01"
+slug: "2027-01-01"
+headline: "Local secrets no longer leak into production"
+tags:
+  - "Prisma"
+  - "Prisma Composer"
+  - "Prisma CLI"
+  - "Prisma Postgres"
+canonical: "/changelog#log2027-01-01"
+metaDescription: "Prisma Composer 0.48.0 stops uploading .env files to your deploys, cron jobs now run on a schedule you set, and the CLI tells you why builds fail."
+share:
+  active: true
+  content: "Local secrets no longer leak into production"
+---
+
+Prisma Composer 0.48.0 keeps your `.env` secrets out of production and puts scheduled jobs on the clock. These changes are in Prisma Composer 0.48.0 and Prisma CLI 8.0.2.
+
+## `.env` files no longer reach the live app
+
+Until now, `next build` copied `.env` and `.env.production` into its standalone output and `prisma deploy` uploaded both. A deploy from 0.48.0 leaves the files out.
+
+Before you upgrade, declare the values your app gets only from such a file. Replace any secret it held: earlier deployments still contain the file. The [deploying guide](https://www.prisma.io/docs/composer/deploying) has the steps.
+
+## Breaking changes
+
+- **Scheduled jobs run at other times.** Intervals in the `cron` module now follow the clock, so `'24h'` runs at midnight UTC. For a set time of day, use `{ cron: '0 2 * * *', timeZone: 'America/Chicago' }`.
+- **Apps using the `auth` module must change three lines.** `authProxy(api)` is gone: declare `authProxy()` as a dependency, or the app stops working. Sign-in attempts now count per visitor's address, so one person can't lock out the rest ([composer#562](https://github.com/prisma/composer/pull/562)).
+- **[Local databases start empty once](https://www.prisma.io/docs/composer/local-development).** `prisma dev` moves to PostgreSQL 19, which can't read the old data: copy what you need before you upgrade. SQL new in 18 or 19 works locally and fails on Prisma Postgres.
+
+## Fixes and improvements
+
+- Prisma CLI: [`prisma build list`](https://www.prisma.io/docs/cli/build) and `prisma build logs` print why a build failed and what to do, for example the variables a preview deploy is missing.
+- Prisma Postgres: the new [`postgres-login` action](https://www.prisma.io/docs/postgres/database/github-actions-login) gives a GitHub Actions job a connection string for its branch's database, with an OIDC token instead of a saved password.
+- Prisma Compute: you can now [connect a Service to Prisma Postgres](https://www.prisma.io/docs/rest-api/endpoints/connections/post-connections) through the Management API or the MCP server; the connection string becomes a service variable and the Service redeploys.
+```
+
+## Triage notes
+
+**Excluded**
+
+- `create-db` 1.11.0 waiting for a database to accept connections, and the no-account MCP and HTTP API at create-db.prisma.io: real but niche tooling; both docs pages state it.
+- Prisma CLI help explaining that Prisma 8 doesn't use `@prisma/client` (prisma-cli#504): aimed at new apps; the build-failure reasons kept as the 8.0.2 item.
+- Versioning policy change, error messages and suggested next steps may improve in any 8.x release: docs only, and the page states it.
+- `prisma dev` fix for a dev server starting with another app's database URL (composer#582): narrow case; the empty-once bullet covers the upgrade's data risk.
+- Auth module fixes, shared-database runtime extension and session-path rate limits (composer#550): part of 0.48.0, left for space.
+- `postgres backup restore` message fix (prisma-cli#507): wording only.
+
+**Notes**
+
+- The Composer PRs of December 23 to 25 reached users in Prisma Composer 0.48.0 (2026-12-30), the CLI PRs in Prisma CLI 8.0.2 (2026-12-31), so both releases anchor the entry.
+- The Compute connections item has no public PR; it is sourced from the published docs page.
+- `session.ipAddress` now holding the visitor's address (personal data) is left to the linked PR and release notes; the entry had no room for it.
+
+Fixed as instructed: a plain-text title has no backticks, so it cannot copy the release-notes sentence exactly; the title now names the outcome and carries no code. The headline and share.content follow the title. Nothing else changed.
