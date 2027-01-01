@@ -454,3 +454,87 @@ The `test` script does the following:
 1. Executes the tests.
 
 Once you are satisfied you can run `yarn docker:down` to destroy the container, its database and any test data.
+
+## Test a conditional update with the MariaDB adapter
+
+Use the MariaDB driver adapter to check that an order can't reduce stock below zero. This Prisma ORM 7 example uses MyLiteDB, an in-memory test server that implements a subset of MySQL. It creates the table directly. Test migrations, locking, and transaction isolation against your target MySQL or MariaDB server.
+
+This test uses MyLiteDB's native server. Use Node.js 24 on Linux or macOS (x64 or ARM64) or on Windows (x64 only).
+
+In an empty directory, create a `package.json` file that enables ES modules.
+
+```json title="package.json"
+{
+  "type": "module"
+}
+```
+
+Install Prisma ORM 7, the test server, and `tsx` to run TypeScript.
+
+```npm title="Terminal"
+npm install --save-dev prisma@7 @prisma/client@7 @prisma/adapter-mariadb@7 mylitedb mysql2 tsx
+```
+
+Save the model in `stock.prisma`. The `prisma-client` generator writes TypeScript files to `generated/stock`. Those files import the runtime from `@prisma/client`.
+
+```prisma title="stock.prisma"
+generator client {
+  provider            = "prisma-client"
+  output              = "./generated/stock"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Book {
+  id    Int @id
+  stock Int
+
+  @@map("books")
+}
+```
+
+Generate the client for this test.
+
+```npm title="Terminal"
+npx prisma generate --schema stock.prisma
+```
+
+Save the test as `stock.ts`. The `where` clause checks the available stock in the same statement that decrements it.
+
+```ts title="stock.ts"
+import assert from "node:assert/strict";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { PrismaClient } from "./generated/stock/client";
+import { withServer } from "mylitedb/testing";
+
+await withServer(async (server) => {
+  await server.query("CREATE TABLE books (id INT PRIMARY KEY, stock INT NOT NULL)");
+  await server.query("INSERT INTO books VALUES (1, 5)");
+  const adapter = new PrismaMariaDb({ ...server.connectionOptions, connectionLimit: 2 });
+  const db = new PrismaClient({ adapter });
+  try {
+    for (const quantity of [2, 7]) {
+      const result = await db.book.updateMany({
+        where: { id: 1, stock: { gte: quantity } },
+        data: { stock: { decrement: quantity } },
+      });
+      assert.equal(result.count, quantity === 2 ? 1 : 0);
+      const book = await db.book.findUniqueOrThrow({ where: { id: 1 } });
+      assert.equal(book.stock, 3);
+    }
+  } finally {
+    await db.$disconnect();
+  }
+});
+```
+
+Run the test.
+
+```npm title="Terminal"
+npx tsx stock.ts
+```
+
+The test exits successfully with no output when the first order updates one row, the second updates zero rows, and three copies remain. The client disconnects before the server stops.
