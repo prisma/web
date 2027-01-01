@@ -135,13 +135,18 @@ try {
 When PostgreSQL cannot commit your transaction because another transaction touched the same rows, it aborts yours. Errors from the database arrive with a `sqlState` property holding the PostgreSQL error code (`40001` for a serialization failure, when two transactions changed the same rows and one had to give way; `40P01` for a deadlock). When the conflict surfaces at commit, the error you catch has the code `RUNTIME.TRANSACTION_COMMIT_FAILED` and the database error sits on its `cause`. There is no exported error class to check with `instanceof`, so test for the property, on the error and on its `cause`. Prisma ORM does not retry write conflicts for you, so write the retry yourself around the `db.transaction(...)` call:
 
 ```typescript
+// The code is on the error itself, or on its cause when the commit failed.
+function sqlStateOf(error: unknown): unknown {
+  if (!(error instanceof Error)) return undefined;
+  return "sqlState" in error ? error.sqlState : sqlStateOf(error.cause);
+}
+
 async function withRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await run();
     } catch (error) {
-      const source = error instanceof Error && error.cause ? error.cause : error;
-      const code = typeof source === "object" && source && "sqlState" in source ? source.sqlState : null;
+      const code = sqlStateOf(error);
       if ((code !== "40001" && code !== "40P01") || attempt === attempts) throw error;
     }
   }
@@ -251,7 +256,9 @@ Writes you make through the driver skip the type-checking that Prisma ORM querie
 
 ## Coming from Prisma ORM 7
 
-Prisma ORM 8 has no `$transaction`, so both of the Prisma ORM 7 forms become `db.transaction(async (tx) => ...)`. The interactive form maps one for one: rename the method and query through `tx`.
+Prisma ORM 8 has no `$transaction`, so both of the Prisma ORM 7 forms become `db.transaction(async (tx) => ...)`. The interactive form maps one for one: rename the method and query through `tx`. The time limit is different: Prisma ORM 7 ended the transaction after 5 seconds, but Prisma ORM 8 has no limit unless you set one. See [Transactions that run for a long time](/orm/coming-from-prisma-orm-7#transaction-timeout).
+
+In both forms, `update` and `delete` of a missing row threw an error, which rolled the transaction back. `updateFirst` and `deleteFirst` return `null` instead, and the transaction commits, so check the result and throw an error where the old one stopped the transaction. See [Updating or deleting a row that does not exist](/orm/coming-from-prisma-orm-7#missing-row).
 
 ```diff
 - const result = await prisma.$transaction(async (prisma) => {
