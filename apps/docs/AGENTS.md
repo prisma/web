@@ -71,3 +71,13 @@ Run from `apps/docs`:
 3. `pnpm lint:agent-ready` after touching sections, llms surfaces, or the OpenAPI explorer.
 4. `pnpm types:check` and `pnpm build` for code changes.
 5. `pnpm lint:versions` after pinning a Prisma package version. Every pin in the current docs must be the package's `latest` on npm, except `@prisma/cli-engine`, which must be the version that `prisma@latest` depends on; write "since `8.0.0-rc.10`" or use an "Added in" column for history.
+
+## Evidence before a pull request
+
+Before you open a pull request that changes a command, a code example or a step a reader follows, show the person you work for evidence that it works, and put a short summary of it in the pull request description:
+
+1. The validation above passes for what you touched, and the docs build (`pnpm build`) passes.
+2. You ran every changed command or example yourself, in a fresh directory, exactly as the rendered page reads, on the Prisma version the page installs. When the page offers package-manager tabs, run at least the npm and pnpm tabs. Note what you saw (for example, which tables Studio showed).
+3. Screenshots of the changed parts of the rendered page, including each package-manager tab whose command you changed.
+
+If you cannot produce a piece of this evidence, say so in the pull request description instead of opening it as if the change were verified.
