@@ -95,7 +95,7 @@ npx prisma init --output src/generated/prisma
 This will create:
 
 - A `prisma` directory with a `schema.prisma` file.
-- A `prisma.config.ts` file for configuring Prisma
+- A `prisma7.config.ts` file for configuring Prisma. Prisma ORM 7.10 and later use this name, and read it in preference to a `prisma.config.ts`
 - A `.env` file containing a local `DATABASE_URL` at the project root.
 - An `output` directory for the generated Prisma Client as `src/generated/prisma`.
 
@@ -140,10 +140,10 @@ model Post { // [!code ++]
 
 This creates two models: `User` and `Post`, with a one-to-many relationship between them.
 
-### 2.3 Add `dotenv` to `prisma.config.ts`
+### 2.3 Add `dotenv` to `prisma7.config.ts`
 
 To get access to the variables in the `.env` file, they can either be loaded by your runtime, or by using `dotenv`.
-Include an import for `dotenv` at the top of the `prisma.config.ts`
+Include an import for `dotenv` at the top of `prisma7.config.ts`
 
 ```ts
 import "dotenv/config"; // [!code ++]
@@ -231,9 +231,9 @@ export async function main() {
 main();
 ```
 
-Now, tell Prisma how to run this script by updating your `prisma.config.ts`:
+Now, tell Prisma how to run this script by updating your `prisma7.config.ts`:
 
-```ts title="prisma.config.ts"
+```ts title="prisma7.config.ts"
 import "dotenv/config";
 import { defineConfig, env } from "prisma/config";
 export default defineConfig({
@@ -267,16 +267,26 @@ npx prisma studio
 Inside your `/src/lib` directory, rename `index.ts` to `prisma.ts`. This file will be used to create and export your Prisma Client instance.
 
 :::tip
-Files in `src/lib` can be accessed from anywhere using the `$lib` alias.
+Files in `src/lib` can be accessed from anywhere using the `#lib` import, which `package.json` maps to `src/lib`. Include the file extension, as in `#lib/prisma.js`.
 :::
 
-The `DATABASE_URL` is stored in the `.env` file. To access it, you'll need to import it from the [`$env/static/private`](https://svelte.dev/docs/kit/$env-static-private) namespace.
+The `DATABASE_URL` is stored in the `.env` file. SvelteKit only exposes the environment variables that you declare, so create `src/env.ts`:
+
+```ts title="src/env.ts"
+import { defineEnvVars } from "@sveltejs/kit/env";
+
+export const variables = defineEnvVars({
+  DATABASE_URL: {},
+});
+```
+
+You can then import it from [`$app/env/private`](https://svelte.dev/docs/kit/$app-env-private).
 
 Set up the Prisma client like this:
 
 ```tsx title="src/lib/prisma.ts"
 import { PrismaClient } from "../generated/prisma/client.js";
-import { DATABASE_URL } from "$env/static/private";
+import { DATABASE_URL } from "$app/env/private";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 const adapter = new PrismaPg({
@@ -305,7 +315,7 @@ Use the `findMany()` method within a basic `load` function to get a list of user
 Update your `+page.server.ts` file like this:
 
 ```typescript title="src/routes/+page.server.ts"
-import prisma from "$lib/prisma";
+import prisma from "#lib/prisma.js";
 
 export async function load() {
   const users = await prisma.user.findMany({});
@@ -322,7 +332,7 @@ To also fetch each user's posts, expand the query using the `include` option. Th
 Update your `findMany()` call like this:
 
 ```typescript title="src/routes/+page.server.ts"
-import prisma from "$lib/prisma";
+import prisma from "#lib/prisma.js";
 
 export async function load() {
   const users = await prisma.user.findMany({
